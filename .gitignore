@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3*
+.env
+.coverage*
+node_modules/
+frontend/dist/
+staticfiles/
+target/
+coverage/
+.DS_Store
+test-results/
+playwright-report/

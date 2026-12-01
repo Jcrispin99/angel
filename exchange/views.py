@@ -1,0 +1,108 @@
+from django.contrib.auth import authenticate, login as auth_login, logout as auth_logout
+from django.core.exceptions import ValidationError
+from django.db import transaction
+from django.http import JsonResponse
+from django.middleware.csrf import get_token
+from . import forms, services
+from .http import endpoint
+from .models import Event, Participant, User
+from .presentation import event_data, state_data
+
+
+def ok():
+    return JsonResponse({"ok": True})
+
+
+@endpoint("GET", public=True)
+def session(request, data):
+    return JsonResponse({"csrfToken": get_token(request), "authenticated": request.user.is_authenticated,
+                         "event": event_data(Event.objects.get(pk=1))})
+
+
+@endpoint(public=True)
+@transaction.atomic
+def register(request, data):
+    services.registration_open()
+    values = forms.validated(forms.RegistrationForm, data)
+    user = User.objects.create_user(username=values["username"], email=values["email"], password=values["password"], first_name=values["name"])
+    Participant.objects.create(user=user)
+    auth_login(request, user)
+    return JsonResponse({"ok": True}, status=201)
+
+
+@endpoint(public=True)
+def login(request, data):
+    values = forms.validated(forms.LoginForm, data)
+    user = authenticate(request, username=values["username"].lower(), password=values["password"])
+    if user is None:
+        raise ValidationError("Usuario o contraseña incorrectos.")
+    auth_login(request, user)
+    return ok()
+
+
+@endpoint()
+def logout(request, data):
+    auth_logout(request)
+    return ok()
+
+
+@endpoint("GET")
+def state(request, data):
+    return JsonResponse(state_data(request.user))
+
+
+@endpoint()
+def gifts(request, data):
+    services.save_gifts(request.user, data.get("gifts"))
+    return ok()
+
+
+@endpoint(staff=True)
+def draw(request, data):
+    services.draw()
+    return ok()
+
+
+@endpoint(staff=True)
+def approve_participant(request, data):
+    services.approve_participant(forms.validated(forms.ApprovalForm, data))
+    return ok()
+
+
+@endpoint()
+def categories(request, data):
+    services.create_category(request.user, forms.validated(forms.CategoryForm, data))
+    return JsonResponse({"ok": True}, status=201)
+
+
+@endpoint(staff=True)
+def approve_category(request, data):
+    services.approve_category(forms.validated(forms.ApprovalForm, data))
+    return ok()
+
+
+@endpoint()
+def nominate(request, data):
+    services.nominate(request.user, forms.validated(forms.NominationForm, data))
+    return ok()
+
+
+@endpoint()
+def vote(request, data):
+    services.vote(request.user, forms.validated(forms.VoteForm, data))
+    return ok()
+
+
+@endpoint(staff=True)
+def event(request, data):
+    services.change_event(data.get("action", ""))
+    return ok()
+
+
+@endpoint(staff=True)
+@transaction.atomic
+def settings(request, data):
+    services.registration_open()
+    values = forms.validated(forms.EventSettingsForm, data)
+    Event.objects.filter(pk=1).update(**values)
+    return ok()
