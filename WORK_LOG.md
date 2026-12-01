@@ -16,6 +16,41 @@
 - SQLite usa transacciones IMMEDIATE para serializar escrituras. Las restricciones únicas refuerzan la asignación y el voto únicos.
 - Corregida la causa de categorías duplicadas con acentos: clave Unicode casefold calculada en Python, pues LOWER de SQLite no resuelve ese caso.
 
+## Interfaz y comprobación completa
+
+- Añadida interfaz adaptable en español: registro, inicio, regalos, destinatario, nominaciones/votos y organización.
+- Pruebas del formulario observadas en rojo antes de implementar App; se comprobaron registro propio, errores de acceso y guardado de tres deseos.
+- Verificado en Chrome aislado el flujo completo con dos trabajadores y un organizador. Las cuentas de prueba viven únicamente en una base temporal.
+- Capturas de escritorio y móvil en `artifacts/`. La prueba detecta errores JavaScript y desbordamiento horizontal.
+- Actualizado Vitest a 5.1.2 tras las alertas del instalador. La auditoría de npm quedó sin vulnerabilidades conocidas.
+- Refactorizadas las pantallas de acceso y el contenedor principal para reducir complejidad; añadidas pruebas de los flujos administrativos y confirmación de votos.
+
+## Revisión de causa raíz y herramientas
+
+- Dryer detectó dos validadores de credenciales duplicados. Se centralizó la normalización y búsqueda de unicidad; la segunda revisión no encontró candidatos con similitud >= 0.8.
+- Mutator detectó dos huecos reales de pruebas: sorteo con exactamente dos aprobados y conservación/eliminación de nominaciones al aprobar/retirar aprobación. Se cubrieron ambos; el nuevo análisis mata 33/33 mutantes de dominio y servicios, sin supervivientes ni sitios descubiertos.
+- Prueba roja y corrección de acciones JSON inválidas: el campo se valida en el límite HTTP antes de consultar el mapa de acciones.
+- Prueba roja y corrección del acceso del organizador creado por terminal con mayúsculas: ahora el modelo normaliza usuario y correo, independientemente del punto de alta.
+- La descarga dinámica de analizadores agotó su tiempo. Se usó tree-sitter-language-pack 0.10.0 con analizadores incluidos, adaptando únicamente la carga de parsers; no se alteraron reglas ni puntuaciones de calidad.
+- El conector Chrome DevTools no pudo abrir otra instancia de su perfil. La revisión se completó mediante Playwright/Chrome aislado, sin modificar las pestañas del usuario.
+
+## Entrega
+
+- SQLite real limpio, sin usuarios de demostración ni contraseñas predeterminadas.
+- Documentadas instalación, creación del organizador, ejecución, reglas, respaldo y límites de publicación.
+- No hay remoto Git configurado: los commits permanecen locales; no se ha publicado el proyecto.
+
+### Resultado final de las verificaciones
+
+- Backend: 24 pruebas aprobadas; 99% de cobertura de líneas (414 sentencias, 2 sin cubrir en la respuesta de conflicto de integridad).
+- Frontend: 11 pruebas aprobadas; 90.75% de cobertura de líneas y 88.3% de ramas.
+- Navegador: 1 recorrido completo aprobado con la compilación final, incluyendo vista de 390 px y cero errores JavaScript capturados.
+- Mutaciones: 33/33 eliminadas en `domain.py` y `services.py`; el análisis no se extendió al resto de archivos.
+- CRAP: máximo 7.0 en backend y 8.3 en frontend, ambos bajo 10.
+- Duplicación: sin candidatos con similitud >= 0.8 en los archivos de producción analizados.
+- Compilación Vite, formato Prettier, `git diff --check` y verificación de migraciones aprobados.
+- Auditoría npm sin vulnerabilidades conocidas en la instalación final. No se ha realizado prueba de carga ni despliegue externo.
+
 ## Glosario
 
 - Participante: trabajador registrado, pendiente o aprobado por el organizador.
