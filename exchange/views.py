@@ -95,7 +95,7 @@ def vote(request, data):
 
 @endpoint(staff=True)
 def event(request, data):
-    services.change_event(data.get("action", ""))
+    services.change_event(forms.validated(forms.EventActionForm, data)["action"])
     return ok()
 
 

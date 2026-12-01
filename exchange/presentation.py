@@ -16,7 +16,7 @@ def event_data(event):
 
 
 def nominee_data(nomination, published):
-    data = {"id": nomination.pk, **person(nomination.participant), "nomination_id": nomination.pk}
+    data = {**person(nomination.participant), "nomination_id": nomination.pk}
     if published:
         data["votes"] = nomination.total_votes
     return data

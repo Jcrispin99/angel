@@ -22,15 +22,15 @@ class RegistrationForm(forms.Form):
     password_confirm = forms.CharField(label="Confirmación", strip=False, max_length=128)
 
     def clean_username(self):
-        value = self.cleaned_data["username"].lower()
-        if User.objects.filter(username__iexact=value).exists():
-            raise ValidationError("Este usuario ya está registrado.")
-        return value
+        return self.unique_account_field("username")
 
     def clean_email(self):
-        value = self.cleaned_data["email"].lower()
-        if User.objects.filter(email__iexact=value).exists():
-            raise ValidationError("Este correo ya está registrado.")
+        return self.unique_account_field("email")
+
+    def unique_account_field(self, field):
+        value = self.cleaned_data[field].lower()
+        if User.objects.filter(**{f"{field}__iexact": value}).exists():
+            raise ValidationError("Ya está registrado.")
         return value
 
     def clean(self):
@@ -89,3 +89,7 @@ class EventSettingsForm(forms.Form):
     name = forms.CharField(label="Nombre", max_length=100)
     exchange_date = forms.DateField(label="Fecha", required=False)
     budget = forms.DecimalField(label="Presupuesto", max_digits=8, decimal_places=2, min_value=0)
+
+
+class EventActionForm(forms.Form):
+    action = forms.CharField(label="Acción", max_length=40)

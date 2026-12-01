@@ -188,3 +188,62 @@ class ApiTests(TestCase):
         response = self.client.post("/api/gifts", "{", content_type="application/json")
         self.assertEqual(response.status_code, 400)
         self.assertEqual(self.post("nominate", {"category_id": 999, "participant_id": 999}).status_code, 404)
+
+    def test_draw_with_exactly_two_approved_workers(self):
+        third = self.people[2].participant
+        third.approved = False
+        third.save()
+        self.staff()
+        self.post("event", {"action": "close-registration"})
+        self.assertEqual(self.post("draw").status_code, 200)
+        pairs = set(Assignment.objects.values_list("giver_id", "receiver_id"))
+        a, b = [user.participant.pk for user in self.people[:2]]
+        self.assertEqual(pairs, {(a, b), (b, a)})
+
+    def test_unapproving_removes_nominations_but_reapproval_preserves_them(self):
+        category = self.category()
+        participant = self.people[0].participant
+        Nomination.objects.create(category=category, participant=participant)
+        self.staff()
+        self.post("approve-participant", {"id": participant.pk, "approved": True})
+        self.assertEqual(Nomination.objects.count(), 1)
+        self.post("approve-participant", {"id": participant.pk, "approved": False})
+        self.assertFalse(Nomination.objects.exists())
+        participant.refresh_from_db()
+        self.assertFalse(participant.approved)
+
+    def test_admin_state_settings_and_reopening_registration(self):
+        self.staff()
+        state = self.client.get("/api/state").json()
+        self.assertEqual(len(state["roster"]), 3)
+        self.assertEqual(state["roster"][0]["gift_count"], 3)
+        settings = {"name": "Navidad IKOO", "exchange_date": "2026-12-23", "budget": "80.50"}
+        self.assertEqual(self.post("settings", settings).status_code, 200)
+        self.assertEqual(self.client.get("/api/state").json()["event"]["date"], "2026-12-23")
+        self.assertEqual(self.client.get("/api/state").json()["event"]["budget"], "80.50")
+        self.assertEqual(self.post("settings", {**settings, "budget": "-1"}).status_code, 400)
+        self.post("event", {"action": "close-registration"})
+        self.assertEqual(self.post("settings", settings).status_code, 400)
+        self.assertEqual(self.post("event", {"action": "reopen-registration"}).status_code, 200)
+
+    def test_results_include_tied_winners_but_not_zero_vote_winners(self):
+        category = self.category()
+        first = Nomination.objects.create(category=category, participant=self.people[1].participant)
+        second = Nomination.objects.create(category=category, participant=self.people[2].participant)
+        self.event.voting = "published"
+        self.event.save()
+        self.assertEqual(self.client.get("/api/state").json()["categories"][0]["winners"], [])
+        Vote.objects.create(category=category, voter=self.people[0].participant, nomination=first)
+        Vote.objects.create(category=category, voter=self.people[1].participant, nomination=second)
+        self.assertCountEqual(self.client.get("/api/state").json()["categories"][0]["winners"], [first.participant_id, second.participant_id])
+
+    def test_non_http_gift_link_and_non_string_action_rejected(self):
+        bad_gifts = [{**gift, "url": "ftp://example.com/file"} for gift in GIFTS]
+        self.assertEqual(self.post("gifts", {"gifts": bad_gifts}).status_code, 400)
+        self.staff()
+        self.assertEqual(self.post("event", {"action": []}).status_code, 400)
+
+    def test_organizer_created_from_terminal_can_log_in_case_insensitively(self):
+        User.objects.create_superuser("OrganizadorNuevo", "NuevoAdmin@example.com", PASSWORD)
+        self.client.logout()
+        self.assertEqual(self.post("login", {"username": "ORGANIZADORNUEVO", "password": PASSWORD}).status_code, 200)

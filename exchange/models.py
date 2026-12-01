@@ -6,6 +6,11 @@ from django.db.models.functions import Lower
 class User(AbstractUser):
     email = models.EmailField(unique=True)
 
+    def save(self, *args, **kwargs):
+        self.username = self.username.strip().lower()
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
+
     class Meta:
         constraints = [
             models.UniqueConstraint(Lower("email"), name="unique_email_casefold"),
