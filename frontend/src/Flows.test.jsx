@@ -8,6 +8,7 @@ import {
 import { beforeEach, expect, it, vi } from "vitest";
 import Admin from "./Admin";
 import Nominations from "./Nominations";
+import Gifts from "./Gifts";
 import { Recipient, dateLabel } from "./Dashboard";
 import { Confirmation } from "./shared";
 
@@ -22,6 +23,7 @@ beforeEach(() => {
       voting: "nominations",
     },
     me: { participant_id: 1, approved: true },
+    gifts: [],
     participants: [
       { id: 1, name: "Ana" },
       { id: 2, name: "Luis" },
@@ -160,22 +162,73 @@ it("organizer approves a person, saves the event and confirms closing registrati
   );
 });
 
-it("organizer draws only after closing and can publish voting results", async () => {
-  state.event.registration = "closed";
-  state.event.voting = "open";
-  state.roster[0].approved = true;
+function rosterPerson(id, name, extra) {
+  return {
+    id,
+    name,
+    username: `dni${id}`,
+    email: null,
+    approved: true,
+    gift_count: 3,
+    drawn: false,
+    ...extra,
+  };
+}
+
+it("organizer draws ready people in rounds without closing registrations", async () => {
+  state.roster = [
+    rosterPerson(1, "Ana", { drawn: true }),
+    rosterPerson(2, "Luis"),
+    rosterPerson(3, "Carla"),
+    rosterPerson(4, "María", { gift_count: 1 }),
+  ];
   const { rerender } = render(
     <Admin state={state} act={act} ask={ask} busy={false} />,
   );
-  expect(screen.getByRole("button", { name: "Guardar datos" })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: "Realizar sorteo" }));
-  await ask.mock.calls.at(-1)[0].action();
+  expect(
+    screen.getByText(
+      "1 en el sorteo · 2 listos para sortear · 1 sin sus tres regalos",
+    ),
+  ).toBeVisible();
+  const row = (name) => screen.getByRole("row", { name: new RegExp(name) });
+  expect(row("Ana")).toHaveTextContent("En el sorteo");
+  expect(row("Luis")).toHaveTextContent("Listo para sortear");
+  expect(row("María")).toHaveTextContent("Faltan regalos");
+  expect(
+    within(row("Ana")).getByRole("button", { name: "Retirar aprobación" }),
+  ).toBeDisabled();
+  expect(
+    within(row("Luis")).getByRole("button", { name: "Retirar aprobación" }),
+  ).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "Sortear a los listos" }));
+  const dialog = ask.mock.calls.at(-1)[0];
+  expect(dialog.message).toContain("2 personas");
+  expect(dialog.message).toContain("no cambian");
+  await dialog.action();
   expect(act).toHaveBeenCalledWith("draw", {}, expect.any(String));
-  fireEvent.click(screen.getByRole("button", { name: "Reabrir", exact: true }));
+  state.event.registration = "closed";
+  state.roster[1].drawn = true;
+  state.roster[2].drawn = true;
+  state.roster[3].gift_count = 3;
+  rerender(<Admin state={state} act={act} ask={ask} busy={false} />);
+  expect(
+    screen.getByRole("button", { name: "Sortear a los listos" }),
+  ).toBeDisabled();
+  expect(screen.getByText(/espera a otra persona/)).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Reabrir inscripciones" }),
+  );
   expect(act).toHaveBeenCalledWith(
     "event",
     { action: "reopen-registration" },
     expect.any(String),
+  );
+});
+
+it("organizer publishes voting results once", async () => {
+  state.event.voting = "open";
+  const { rerender } = render(
+    <Admin state={state} act={act} ask={ask} busy={false} />,
   );
   fireEvent.click(screen.getByRole("button", { name: "Publicar resultados" }));
   await ask.mock.calls.at(-1)[0].action();
@@ -184,14 +237,48 @@ it("organizer draws only after closing and can publish voting results", async ()
     { action: "publish-results" },
     expect.any(String),
   );
-  state.event = { ...state.event, registration: "drawn", voting: "published" };
+  state.event.voting = "published";
   rerender(<Admin state={state} act={act} ask={ask} busy={false} />);
-  expect(
-    screen.queryByRole("button", { name: "Realizar sorteo" }),
-  ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Publicar resultados" }),
   ).not.toBeInTheDocument();
+});
+
+it("tells people without a secret friend why they are still waiting", () => {
+  const view = (me, gifts) => (
+    <Recipient
+      state={{ ...state, me: { ...state.me, ...me }, gifts, recipient: null }}
+    />
+  );
+  const threeGifts = [{}, {}, {}];
+  const { rerender } = render(view({ approved: false }, threeGifts));
+  expect(
+    screen.getByText("Tu participación está por confirmarse"),
+  ).toBeVisible();
+  rerender(view({ approved: true }, [{}]));
+  expect(screen.getByText("Completa tus tres regalos")).toBeVisible();
+  rerender(view({ approved: true }, threeGifts));
+  expect(screen.getByText("Estás en lista de espera")).toBeVisible();
+  expect(screen.getByText(/próximo sorteo/)).toBeVisible();
+  rerender(view({ approved: false, participant_id: null }, []));
+  expect(screen.getByText("Estás como organizador")).toBeVisible();
+});
+
+it("keeps a gift list editable until its owner is drawn, even with registrations closed", () => {
+  state.event.registration = "closed";
+  state.gifts = [];
+  state.recipient = null;
+  const { rerender } = render(<Gifts state={state} act={act} busy={false} />);
+  expect(
+    screen.getByRole("button", { name: "Guardar mis regalos" }),
+  ).toBeEnabled();
+  state.gifts = [{ title: "Un libro", description: "", url: "" }];
+  state.recipient = { name: "Luis", gifts: [] };
+  rerender(<Gifts state={state} act={act} busy={false} />);
+  expect(
+    screen.queryByRole("button", { name: "Guardar mis regalos" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText(/tu amigo secreto ya la está usando/)).toBeVisible();
 });
 
 it("can approve categories, with no changes possible after voting opens", () => {
@@ -212,10 +299,7 @@ it("can approve categories, with no changes possible after voting opens", () => 
 });
 
 it("shows gift links only after assignment and opens them safely in another tab", () => {
-  const { rerender } = render(
-    <Recipient state={{ ...state, recipient: null }} />,
-  );
-  expect(screen.getByText("La sorpresa está por llegar")).toBeVisible();
+  const { rerender } = render(<Recipient state={state} />);
   state.recipient = {
     name: "Luis",
     gifts: [

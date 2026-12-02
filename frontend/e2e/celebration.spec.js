@@ -75,7 +75,7 @@ test("workers register, receive private assignments, nominate and vote once", as
       .click();
     await expect(
       admin.getByRole("row").filter({ hasText: name }),
-    ).toContainText("Aprobado");
+    ).toContainText("Listo para sortear");
   }
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await ana.getByRole("button", { name: "Nominaciones y votos" }).click();
@@ -98,8 +98,8 @@ test("workers register, receive private assignments, nominate and vote once", as
     .click();
   await ana.getByRole("button", { name: "Nominar", exact: true }).click();
   await expect(ana.locator(".nominees")).toContainText("Trabajador 0002");
-  await confirm(admin, "Cerrar inscripciones");
-  await confirm(admin, "Realizar sorteo");
+  await expect(admin.getByText("Inscripciones abiertas")).toBeVisible();
+  await confirm(admin, "Sortear a los listos");
   await expect(admin.getByRole("status")).toContainText("Sorteo realizado");
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await ana

@@ -139,7 +139,30 @@ export function Home({ state, navigate }) {
   );
 }
 
+function waitingReason({ me, gifts }) {
+  if (!me.participant_id)
+    return [
+      "Estás como organizador",
+      "Tu cuenta administra la celebración y no participa en el sorteo.",
+    ];
+  if (!me.approved)
+    return [
+      "Tu participación está por confirmarse",
+      "Cuando el organizador apruebe tu cuenta y completes tus tres regalos, entrarás en el próximo sorteo.",
+    ];
+  if (gifts.length < 3)
+    return [
+      "Completa tus tres regalos",
+      "En cuanto tu lista esté completa, entrarás en el próximo sorteo que realice el organizador.",
+    ];
+  return [
+    "Estás en lista de espera",
+    "Tu lista está completa. Entrarás en el próximo sorteo que realice el organizador; las parejas ya sorteadas no cambian.",
+  ];
+}
+
 export function Recipient({ state }) {
+  const [waitingTitle, waitingText] = waitingReason(state);
   return (
     <>
       <PageTitle eyebrow="GUARDA EL SECRETO" title="Tu amigo secreto">
@@ -163,9 +186,8 @@ export function Recipient({ state }) {
         </section>
       ) : (
         <section className="card">
-          <Empty icon={LockKeyhole} title="La sorpresa está por llegar">
-            Cuando el organizador realice el sorteo, aquí aparecerá la persona a
-            quien regalarás. Mientras tanto, completa tus tres deseos.
+          <Empty icon={LockKeyhole} title={waitingTitle}>
+            {waitingText}
           </Empty>
         </section>
       )}

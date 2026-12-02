@@ -85,7 +85,7 @@ export default function Gifts({ state, act, busy }) {
           añadir un enlace para que sea más fácil encontrarlo.
         </span>
       </div>
-      {state.event.registration === "open" ? (
+      {!state.recipient ? (
         <form onSubmit={save}>
           <div className="gift-grid">
             {gifts.map((gift, index) => (
@@ -98,7 +98,7 @@ export default function Gifts({ state, act, busy }) {
             ))}
           </div>
           <div className="save-bar">
-            <p>Podrás editar tu lista hasta el cierre de inscripciones.</p>
+            <p>Podrás editar tu lista hasta que entres al sorteo.</p>
             <Button disabled={busy} type="submit">
               <Check size={18} />
               {busy ? "Guardando…" : "Guardar mis regalos"}
@@ -108,7 +108,7 @@ export default function Gifts({ state, act, busy }) {
       ) : (
         <section className="card">
           <p className="small-note">
-            Las listas están cerradas para preparar el intercambio.
+            Tu lista quedó fija porque tu amigo secreto ya la está usando.
           </p>
           <GiftLinks gifts={state.gifts} />
         </section>

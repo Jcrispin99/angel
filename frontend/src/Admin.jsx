@@ -53,31 +53,67 @@ function EventSettings({ state, act, busy }) {
   );
 }
 
+function drawSummary(roster) {
+  const pending = roster.filter((person) => person.approved && !person.drawn);
+  return {
+    drawn: roster.filter((person) => person.drawn).length,
+    ready: pending.filter((person) => person.gift_count === 3).length,
+    missing: pending.filter((person) => person.gift_count < 3).length,
+  };
+}
+
+function RegistrationButton({ open, act, ask, busy }) {
+  if (open)
+    return (
+      <Button
+        secondary
+        disabled={busy}
+        onClick={() =>
+          ask({
+            title: "¿Cerrar las inscripciones?",
+            message:
+              "Nadie más podrá crear una cuenta. Quienes ya están inscritos pueden completar sus regalos y entrar en el próximo sorteo. Podrás reabrirlas cuando quieras.",
+            action: () =>
+              act(
+                "event",
+                { action: "close-registration" },
+                "Inscripciones cerradas.",
+              ),
+          })
+        }
+      >
+        Cerrar inscripciones
+      </Button>
+    );
+  return (
+    <Button
+      secondary
+      disabled={busy}
+      onClick={() =>
+        act(
+          "event",
+          { action: "reopen-registration" },
+          "Inscripciones abiertas.",
+        )
+      }
+    >
+      Reabrir inscripciones
+    </Button>
+  );
+}
+
 function RegistrationControls({ state, act, ask, busy }) {
-  const phase = state.event.registration;
+  const open = state.event.registration === "open";
+  const { drawn, ready, missing } = drawSummary(state.roster);
   function requestDraw() {
     ask({
-      title: "¿Realizar el sorteo?",
-      message:
-        "Se asignará un destinatario a cada participante aprobado. Las asignaciones son definitivas y se mostrarán en privado a cada persona.",
+      title: "¿Sortear a los listos?",
+      message: `Se sortearán ${ready} personas entre sí. Las parejas ya sorteadas no cambian y cada nueva asignación es definitiva.`,
       action: () =>
         act(
           "draw",
           {},
-          "¡Sorteo realizado! Cada persona ya puede consultar a su amigo secreto.",
-        ),
-    });
-  }
-  function close() {
-    ask({
-      title: "¿Cerrar las inscripciones?",
-      message:
-        "Se cerrará el registro de cuentas y la edición de regalos. Podrás reabrir antes del sorteo.",
-      action: () =>
-        act(
-          "event",
-          { action: "close-registration" },
-          "Inscripciones cerradas.",
+          "¡Sorteo realizado! Las personas sorteadas ya pueden ver a su amigo secreto.",
         ),
     });
   }
@@ -86,44 +122,26 @@ function RegistrationControls({ state, act, ask, busy }) {
       <CalendarDays />
       <h2>El intercambio</h2>
       <p>
-        Aprueba a los trabajadores y revisa que todos tengan tres regalos antes
-        de sortear.
+        Sortea a quienes estén aprobados y tengan sus tres regalos. Repite el
+        sorteo para sumar a quienes lleguen después.
       </p>
-      <Badge>
-        {
-          {
-            open: "Inscripciones abiertas",
-            closed: "Listos para el sorteo",
-            drawn: "Sorteo realizado",
-          }[phase]
-        }
+      <Badge muted={!open}>
+        {open ? "Inscripciones abiertas" : "Inscripciones cerradas"}
       </Badge>
+      <p className="small-note">
+        {`${drawn} en el sorteo · ${ready} listos para sortear · ${missing} sin sus tres regalos`}
+      </p>
+      {ready === 1 && (
+        <p className="small-note">
+          Hay 1 persona lista: espera a otra persona para sortearla sin cambiar
+          las parejas anteriores.
+        </p>
+      )}
       <div className="button-row">
-        {phase === "open" && (
-          <Button secondary disabled={busy} onClick={close}>
-            Cerrar inscripciones
-          </Button>
-        )}
-        {phase === "closed" && (
-          <>
-            <Button disabled={busy} onClick={requestDraw}>
-              <Shuffle size={17} /> Realizar sorteo
-            </Button>
-            <Button
-              secondary
-              disabled={busy}
-              onClick={() =>
-                act(
-                  "event",
-                  { action: "reopen-registration" },
-                  "Inscripciones abiertas.",
-                )
-              }
-            >
-              Reabrir
-            </Button>
-          </>
-        )}
+        <Button disabled={busy || ready < 2} onClick={requestDraw}>
+          <Shuffle size={17} /> Sortear a los listos
+        </Button>
+        <RegistrationButton open={open} act={act} ask={ask} busy={busy} />
       </div>
     </section>
   );
@@ -174,9 +192,49 @@ function VotingControls({ state, act, ask, busy }) {
   );
 }
 
+function drawStatus(person) {
+  if (!person.approved) return { label: "Pendiente", muted: true };
+  if (person.drawn) return { label: "En el sorteo", muted: false };
+  if (person.gift_count < 3) return { label: "Faltan regalos", muted: true };
+  return { label: "Listo para sortear", muted: false };
+}
+
+function RosterRow({ person, state, act, busy }) {
+  const status = drawStatus(person);
+  const locked =
+    person.approved && (person.drawn || state.event.voting !== "nominations");
+  return (
+    <tr>
+      <td>
+        <strong>{person.name}</strong>
+        <small>
+          @{person.username} · {person.email}
+        </small>
+      </td>
+      <td>{person.gift_count}/3</td>
+      <td>
+        <Badge muted={status.muted}>{status.label}</Badge>
+      </td>
+      <td>
+        <button
+          className="table-action"
+          disabled={busy || locked}
+          onClick={() =>
+            act(
+              "approve-participant",
+              { id: person.id, approved: !person.approved },
+              "Participación actualizada.",
+            )
+          }
+        >
+          {person.approved ? "Retirar aprobación" : "Aprobar"}
+        </button>
+      </td>
+    </tr>
+  );
+}
+
 function Roster({ state, act, busy }) {
-  const editable =
-    state.event.registration === "open" && state.event.voting === "nominations";
   return (
     <section className="card">
       <div className="section-heading">
@@ -201,35 +259,13 @@ function Roster({ state, act, busy }) {
           </thead>
           <tbody>
             {state.roster.map((person) => (
-              <tr key={person.id}>
-                <td>
-                  <strong>{person.name}</strong>
-                  <small>
-                    @{person.username} · {person.email}
-                  </small>
-                </td>
-                <td>{person.gift_count}/3</td>
-                <td>
-                  <Badge muted={!person.approved}>
-                    {person.approved ? "Aprobado" : "Pendiente"}
-                  </Badge>
-                </td>
-                <td>
-                  <button
-                    className="table-action"
-                    disabled={busy || !editable}
-                    onClick={() =>
-                      act(
-                        "approve-participant",
-                        { id: person.id, approved: !person.approved },
-                        "Participación actualizada.",
-                      )
-                    }
-                  >
-                    {person.approved ? "Retirar aprobación" : "Aprobar"}
-                  </button>
-                </td>
-              </tr>
+              <RosterRow
+                key={person.id}
+                person={person}
+                state={state}
+                act={act}
+                busy={busy}
+              />
             ))}
           </tbody>
         </table>

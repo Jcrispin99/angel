@@ -22,7 +22,7 @@ class Event(models.Model):
     name = models.CharField(max_length=100, default="Una Navidad para compartir")
     exchange_date = models.DateField(null=True, blank=True)
     budget = models.DecimalField(max_digits=8, decimal_places=2, default=50)
-    registration = models.CharField(max_length=12, default="open", choices=[("open", "Abierta"), ("closed", "Cerrada"), ("drawn", "Sorteado")])
+    registration = models.CharField(max_length=12, default="open", choices=[("open", "Abierta"), ("closed", "Cerrada")])
     voting = models.CharField(max_length=12, default="nominations", choices=[("nominations", "Nominaciones"), ("open", "Votación"), ("published", "Resultados")])
 
 

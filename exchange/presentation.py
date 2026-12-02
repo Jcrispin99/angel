@@ -1,4 +1,4 @@
-from django.db.models import Count, Q
+from django.db.models import Count, Exists, OuterRef, Q
 from .models import Assignment, Category, Event, Participant, Vote
 
 
@@ -46,8 +46,10 @@ def recipient_data(participant):
 
 
 def roster_data():
-    participants = Participant.objects.select_related("user").annotate(gift_count=Count("gifts")).order_by("created_at")
-    return [{**person(p), "username": p.user.username, "email": p.user.email, "approved": p.approved, "gift_count": p.gift_count} for p in participants]
+    drawn = Exists(Assignment.objects.filter(giver=OuterRef("pk")))
+    participants = Participant.objects.select_related("user").annotate(gift_count=Count("gifts"), drawn=drawn).order_by("created_at")
+    return [{**person(p), "username": p.user.username, "email": p.user.email, "approved": p.approved,
+             "gift_count": p.gift_count, "drawn": p.drawn} for p in participants]
 
 
 def state_data(user):

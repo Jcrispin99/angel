@@ -26,10 +26,14 @@ def nominations_open():
     require(Event.objects.get(pk=1).voting == "nominations", "Las nominaciones ya están cerradas.")
 
 
+def in_draw(participant):
+    return Assignment.objects.filter(giver=participant).exists()
+
+
 @transaction.atomic
 def save_gifts(user, data):
-    registration_open()
     participant = Participant.objects.get(user=user)
+    require(not in_draw(participant), "Tu lista quedó fija porque tu amigo secreto ya la está usando.")
     require(isinstance(data, list), "Envía una lista con tus tres regalos.")
     require(len(data) == 3, "Completa exactamente tres opciones de regalo.")
     require(all(isinstance(gift, dict) for gift in data), "Cada regalo debe incluir sus datos.")
@@ -40,28 +44,26 @@ def save_gifts(user, data):
 
 @transaction.atomic
 def draw():
-    event = Event.objects.get(pk=1)
-    if event.registration == "drawn":
-        return
-    require(event.registration == "closed", "Cierra las inscripciones antes de sortear.")
-    participants = Participant.objects.filter(approved=True).annotate(gift_count=Count("gifts"))
-    require(participants.count() >= 2, "Se necesitan al menos dos participantes aprobados.")
-    require(not participants.exclude(gift_count=3).exists(), "Todos los participantes aprobados deben completar sus tres regalos.")
-    pairs = make_assignments(list(participants.values_list("id", flat=True)))
+    """Draw a new circle among approved people with three gifts who are not drawn yet.
+
+    Earlier pairs never change, so a single newcomer waits until someone else is ready."""
+    ready = Participant.objects.filter(approved=True, assignment__isnull=True).annotate(gift_count=Count("gifts"))
+    ids = list(ready.filter(gift_count=3).values_list("id", flat=True))
+    require(len(ids) >= 2, "Para sortear se necesitan al menos dos personas aprobadas, con sus tres regalos y aún sin amigo secreto. "
+                           "Las parejas anteriores no se modifican.")
+    pairs = make_assignments(ids)
     Assignment.objects.bulk_create([Assignment(giver_id=giver, receiver_id=receiver) for giver, receiver in pairs.items()])
-    event.registration = "drawn"
-    event.save(update_fields=["registration"])
 
 
 @transaction.atomic
 def approve_participant(data):
-    registration_open()
-    nominations_open()
     participant = Participant.objects.get(pk=data["id"])
+    if not data["approved"]:
+        nominations_open()
+        require(not in_draw(participant), "Esta persona ya está en el sorteo del amigo secreto; no se puede retirar.")
+        Nomination.objects.filter(participant=participant).delete()
     participant.approved = data["approved"]
     participant.save(update_fields=["approved"])
-    if not participant.approved:
-        Nomination.objects.filter(participant=participant).delete()
 
 
 @transaction.atomic
@@ -116,7 +118,7 @@ def close_registration(event):
 
 
 def reopen_registration(event):
-    require(event.registration == "closed", "Solo puedes reabrir antes del sorteo.")
+    require(event.registration == "closed", "Las inscripciones ya están abiertas.")
     event.registration = "open"
 
 
