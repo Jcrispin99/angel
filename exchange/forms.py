@@ -1,6 +1,4 @@
 from django import forms
-from django.contrib.auth.password_validation import validate_password
-from django.contrib.auth.validators import UnicodeUsernameValidator
 from django.core.exceptions import ValidationError
 from .models import User
 
@@ -14,33 +12,9 @@ def validated(form_type, data):
     return form.cleaned_data
 
 
-class RegistrationForm(forms.Form):
-    username = forms.CharField(label="Usuario", max_length=150, validators=[UnicodeUsernameValidator()])
-    name = forms.CharField(label="Nombre completo", max_length=150)
-    email = forms.EmailField(label="Correo", max_length=254)
-    password = forms.CharField(label="Contraseña", strip=False, max_length=128)
-    password_confirm = forms.CharField(label="Confirmación", strip=False, max_length=128)
-
-    def clean_username(self):
-        return self.unique_account_field("username")
-
-    def clean_email(self):
-        return self.unique_account_field("email")
-
-    def unique_account_field(self, field):
-        value = self.cleaned_data[field].lower()
-        if User.objects.filter(**{f"{field}__iexact": value}).exists():
-            raise ValidationError("Ya está registrado.")
-        return value
-
-    def clean(self):
-        data = super().clean()
-        if self.errors:
-            return data
-        if data["password"] != data["password_confirm"]:
-            raise ValidationError("Las contraseñas no coinciden.")
-        validate_password(data["password"], User(username=data["username"], email=data["email"], first_name=data["name"]))
-        return data
+class DniForm(forms.Form):
+    dni = forms.RegexField(regex=r"^[0-9]{8}$", label="DNI", min_length=8, max_length=8,
+                           error_messages={"invalid": "Ingresa exactamente 8 dígitos."})
 
 
 class LoginForm(forms.Form):

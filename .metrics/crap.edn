@@ -1,46 +1,13 @@
 {:entries [
-  {:name "state_data", :namespace "exchange.presentation", :complexity 7, :coverage 100.0, :crap 7.0}
-  {:name "handle_request", :namespace "exchange.http", :complexity 5, :coverage 81.8182, :crap 5.1503}
-  {:name "access_error", :namespace "exchange.http", :complexity 5, :coverage 100.0, :crap 5.0}
-  {:name "endpoint", :namespace "exchange.http", :complexity 4, :coverage 100.0, :crap 4.0}
-  {:name "parse_body", :namespace "exchange.http", :complexity 4, :coverage 100.0, :crap 4.0}
-  {:name "make_assignments", :namespace "exchange.domain", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "seed_worker", :namespace "exchange.management.commands.seed_workers", :complexity 7, :coverage 83.3333, :crap 7.2269}
   {:name "validated", :namespace "exchange.forms", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "clean_url", :namespace "exchange.forms.GiftForm", :complexity 3, :coverage 100.0, :crap 3.0}
-  {:name "clean", :namespace "exchange.forms.RegistrationForm", :complexity 3, :coverage 100.0, :crap 3.0}
-  {:name "winners", :namespace "exchange.presentation", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "login", :namespace "exchange.views", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "clean_title", :namespace "exchange.forms.CategoryForm", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "unique_account_field", :namespace "exchange.forms.RegistrationForm", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "handle", :namespace "exchange.management.commands.seed_workers.Command", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "name", :namespace "exchange.models.Participant", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "category_data", :namespace "exchange.presentation", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "nominee_data", :namespace "exchange.presentation", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "recipient_data", :namespace "exchange.presentation", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "approve_participant", :namespace "exchange.services", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "approved_participant", :namespace "exchange.services", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "draw", :namespace "exchange.services", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "require", :namespace "exchange.services", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "login", :namespace "exchange.views", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "clean_email", :namespace "exchange.forms.RegistrationForm", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "clean_username", :namespace "exchange.forms.RegistrationForm", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "csrf_failure", :namespace "exchange.http", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "save", :namespace "exchange.models.User", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "save", :namespace "exchange.models.Category", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "save", :namespace "exchange.models.User", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "event_data", :namespace "exchange.presentation", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "gift_list", :namespace "exchange.presentation", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "person", :namespace "exchange.presentation", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "roster_data", :namespace "exchange.presentation", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "approve_category", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "change_event", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "close_registration", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "create_category", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "nominate", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "nominations_open", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "open_voting", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "publish_results", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "registration_open", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "reopen_registration", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "save_gifts", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
-  {:name "vote", :namespace "exchange.services", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "approve_category", :namespace "exchange.views", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "approve_participant", :namespace "exchange.views", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "categories", :namespace "exchange.views", :complexity 1, :coverage 100.0, :crap 1.0}
@@ -55,4 +22,5 @@
   {:name "settings", :namespace "exchange.views", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "state", :namespace "exchange.views", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "vote", :namespace "exchange.views", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "worker_login", :namespace "exchange.views", :complexity 1, :coverage 100.0, :crap 1.0}
 ]}

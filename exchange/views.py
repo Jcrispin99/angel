@@ -23,8 +23,9 @@ def session(request, data):
 @transaction.atomic
 def register(request, data):
     services.registration_open()
-    values = forms.validated(forms.RegistrationForm, data)
-    user = User.objects.create_user(username=values["username"], email=values["email"], password=values["password"], first_name=values["name"])
+    values = forms.validated(forms.DniForm, data)
+    services.require(not User.objects.filter(username=values["dni"]).exists(), "Este DNI ya está registrado. Usa la opción de ingreso correspondiente.")
+    user = User.objects.create_user(username=values["dni"], password=None)
     Participant.objects.create(user=user)
     auth_login(request, user)
     return JsonResponse({"ok": True}, status=201)
@@ -34,8 +35,17 @@ def register(request, data):
 def login(request, data):
     values = forms.validated(forms.LoginForm, data)
     user = authenticate(request, username=values["username"].lower(), password=values["password"])
-    if user is None:
+    if user is None or not user.is_staff:
         raise ValidationError("Usuario o contraseña incorrectos.")
+    auth_login(request, user)
+    return ok()
+
+
+@endpoint(public=True)
+def worker_login(request, data):
+    values = forms.validated(forms.DniForm, data)
+    user = User.objects.filter(username=values["dni"], is_active=True, is_staff=False, is_superuser=False).first()
+    services.require(user is not None, "No se encontró un trabajador habilitado con ese DNI. Si eres administrador, usa usuario y contraseña.")
     auth_login(request, user)
     return ok()
 

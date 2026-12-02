@@ -58,7 +58,7 @@ def state_data(user):
         categories = categories.filter(Q(approved=True) | Q(created_by=user))
     data = {
         "event": event_data(event),
-        "me": {"username": user.username, "name": user.get_full_name() or user.username,
+        "me": {"username": user.username, "name": participant.name if participant else user.get_full_name() or user.username,
                "is_staff": user.is_staff, "approved": bool(participant and participant.approved),
                "participant_id": participant.pk if participant else None},
         "gifts": gift_list(participant) if participant else [],

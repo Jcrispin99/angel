@@ -216,7 +216,8 @@ export default function App() {
     try {
       await request(path, data);
       await reload();
-      if (["login", "register", "logout"].includes(path)) setPage("home");
+      if (["login", "worker-login", "register", "logout"].includes(path))
+        setPage("home");
       if (message) setNotice({ error: false, text: message });
       return true;
     } catch (error) {

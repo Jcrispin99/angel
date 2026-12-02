@@ -5,15 +5,11 @@ const password = "Navidad!Prueba2026";
 async function register(page, username, name) {
   await page.goto("/");
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
-  await page.getByLabel("Nombre completo").fill(name);
-  await page.getByLabel("Correo de trabajo").fill(`${username}@example.test`);
-  await page.getByLabel("Usuario", { exact: true }).fill(username);
-  await page.getByLabel("Contraseña", { exact: true }).fill(password);
-  await page.getByLabel("Repite tu contraseña").fill(password);
+  await page.getByLabel("DNI", { exact: true }).fill(username);
   await page.getByRole("button", { name: "Registrarme" }).click();
   await expect(
     page.getByRole("heading", {
-      name: new RegExp(`Hola, ${name.split(" ")[0]}`),
+      name: /Hola, Trabajador/,
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Mis regalos", exact: true }).click();
@@ -31,9 +27,14 @@ async function register(page, username, name) {
 
 async function login(page, username, secret = password) {
   await page.goto("/");
-  await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
-  await page.getByLabel("Usuario", { exact: true }).fill(username);
-  await page.getByLabel("Contraseña", { exact: true }).fill(secret);
+  if (username === "organizador") {
+    await page.getByRole("button", { name: "Acceso administrador" }).click();
+    await page.getByLabel("Usuario", { exact: true }).fill(username);
+    await page.getByLabel("Contraseña", { exact: true }).fill(secret);
+  } else {
+    await page.getByRole("button", { name: "Ya tengo cuenta" }).click();
+    await page.getByLabel("DNI", { exact: true }).fill(username);
+  }
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Hola,/ })).toBeVisible();
 }
@@ -62,11 +63,11 @@ test("workers register, receive private assignments, nominate and vote once", as
   for (const page of [ana, luis, admin])
     page.on("pageerror", (error) => consoleErrors.push(error.message));
   const suffix = Date.now();
-  await register(ana, `ana${suffix}`, "Ana Pérez");
-  await register(luis, `luis${suffix}`, "Luis Torres");
+  await register(ana, "91000001", "Ana Pérez");
+  await register(luis, "91000002", "Luis Torres");
   await login(admin, "organizador", "Organiza!Prueba2026");
   await admin.getByRole("button", { name: "Organizar evento" }).click();
-  for (const name of ["Ana Pérez", "Luis Torres"]) {
+  for (const name of ["Trabajador 0001", "Trabajador 0002"]) {
     await admin
       .getByRole("row")
       .filter({ hasText: name })
@@ -93,9 +94,9 @@ test("workers register, receive private assignments, nominate and vote once", as
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await ana
     .getByLabel("Nominar a un compañero")
-    .selectOption({ label: "Luis Torres" });
+    .selectOption({ label: "Trabajador 0002" });
   await ana.getByRole("button", { name: "Nominar", exact: true }).click();
-  await expect(ana.locator(".nominees")).toContainText("Luis Torres");
+  await expect(ana.locator(".nominees")).toContainText("Trabajador 0002");
   await confirm(admin, "Cerrar inscripciones");
   await confirm(admin, "Realizar sorteo");
   await expect(admin.getByRole("status")).toContainText("Sorteo realizado");
@@ -104,7 +105,7 @@ test("workers register, receive private assignments, nominate and vote once", as
     .getByRole("button", { name: "Mi amigo secreto", exact: true })
     .click();
   await expect(
-    ana.getByRole("heading", { name: "Luis Torres", exact: true }),
+    ana.getByRole("heading", { name: "Trabajador 0002", exact: true }),
   ).toBeVisible();
   await expect(
     ana.getByRole("link", { name: /Ver Libro de Luis/ }),
@@ -112,13 +113,15 @@ test("workers register, receive private assignments, nominate and vote once", as
   await confirm(admin, "Abrir votación");
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await ana.getByRole("button", { name: "Nominaciones y votos" }).click();
-  await ana.getByRole("button", { name: /Luis Torres/ }).click();
+  await ana.getByRole("button", { name: /Trabajador 0002/ }).click();
   await ana
     .getByRole("dialog")
     .getByRole("button", { name: "Confirmar" })
     .click();
   await expect(ana.getByText("Ya registraste tu voto")).toBeVisible();
-  await expect(ana.getByRole("button", { name: /Luis Torres/ })).toBeDisabled();
+  await expect(
+    ana.getByRole("button", { name: /Trabajador 0002/ }),
+  ).toBeDisabled();
   await confirm(admin, "Publicar resultados");
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await expect(ana.getByText("1 votos")).toBeVisible();
@@ -135,7 +138,7 @@ test("workers register, receive private assignments, nominate and vote once", as
     ),
   ).toBe(true);
   await ana.getByRole("button", { name: "Cerrar sesión" }).click();
-  await login(ana, `ana${suffix}`);
+  await login(ana, "91000001");
   await expect(
     ana.getByRole("button", { name: "Crear mi cuenta" }),
   ).toHaveCount(0);

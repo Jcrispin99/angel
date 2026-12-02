@@ -31,35 +31,11 @@ class ApiTests(TestCase):
     def category(self):
         return Category.objects.create(title="Mejor compañero", created_by=self.people[0], approved=True)
 
-    def test_registration_owns_credentials_and_requires_approval(self):
-        self.client.logout()
-        response = self.post("register", {"username": "NUEVO", "name": "Nuevo trabajador", "email": "NUEVO@example.com", "password": PASSWORD, "password_confirm": PASSWORD})
-        self.assertEqual(response.status_code, 201)
-        user = User.objects.get(username="nuevo")
-        self.assertTrue(user.check_password(PASSWORD))
-        self.assertEqual(user.email, "nuevo@example.com")
-        self.assertFalse(user.participant.approved)
-        self.assertFalse(user.is_staff)
-        self.assertEqual(self.client.get("/api/state").json()["me"]["username"], "nuevo")
-
-    def test_duplicate_username_email_and_bad_password_rejected(self):
-        cases = [
-            {"username": "ANA", "email": "other@example.com"},
-            {"username": "other", "email": "ANA@example.com"},
-            {"username": "other", "email": "other@example.com", "password": "123"},
-            {"username": "other", "email": "other@example.com", "password_confirm": "different"},
-        ]
-        for changes in cases:
-            with self.subTest(changes=changes):
-                data = {"name": "Nuevo", "password": PASSWORD, "password_confirm": PASSWORD, **changes}
-                self.assertEqual(self.post("register", data).status_code, 400)
-        self.assertEqual(User.objects.count(), 4)
-
     def test_login_logout_and_private_state(self):
         self.client.logout()
         self.assertEqual(self.client.get("/api/state").status_code, 401)
         self.assertEqual(self.post("login", {"username": "ana", "password": "wrong"}).status_code, 400)
-        self.assertEqual(self.post("login", {"username": "ANA", "password": PASSWORD}).status_code, 200)
+        self.assertEqual(self.post("login", {"username": "ORGANIZADOR", "password": PASSWORD}).status_code, 200)
         self.assertEqual(self.post("logout").status_code, 200)
         self.assertEqual(self.client.get("/api/state").status_code, 401)
 
@@ -129,7 +105,9 @@ class ApiTests(TestCase):
         self.assertEqual(self.post("register", {"username": "new", "name": "New", "email": "new@example.com", "password": PASSWORD, "password_confirm": PASSWORD}).status_code, 400)
 
     def test_propose_approve_and_nominate(self):
-        self.assertEqual(self.post("categories", {"title": "El más galán"}).status_code, 201)
+        response = self.post("categories", {"title": "El más galán"})
+        self.assertEqual(response.status_code, 201)
+        self.assertTrue(response.json()['ok'])
         category = Category.objects.get()
         self.assertFalse(category.approved)
         self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": self.people[1].participant.pk}).status_code, 400)

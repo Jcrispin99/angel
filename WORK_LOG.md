@@ -59,3 +59,11 @@
 - Categoría: premio propuesto por un participante y aprobado por el organizador.
 - Nominación: candidato dentro de una categoría.
 - Voto: elección definitiva de un candidato por participante y categoría.
+
+## Acceso por DNI y datos de prueba · actualización solicitada
+
+- Cambiados registro e ingreso de trabajadores a DNI de ocho dígitos, sin nombre, correo ni contraseña. Se conserva login administrativo con contraseña y se excluyen cuentas administrativas/inactivas del ingreso por DNI.
+- Pruebas rojas antes de cambiar API, formulario y presentación; 28 pruebas backend y 11 de interfaz aprobadas; recorrido completo en navegador aprobado.
+- Seeder repetible: cinco trabajadores ficticios aprobados (90000001–90000005) y quince regalos, sin sobrescribir cambios existentes. Probados conflictos con cuentas reales/administrativas y ejecución repetida.
+- Copia SQLite previa en carpeta temporal; aplicada migración de correo opcional, reabiertas inscripciones cerradas antes del sorteo y ejecutado el seeder solicitado.
+- Mutator: 17/17 mutantes eliminados en vistas y seeder. Revisiones crapper bajo 10 y dryer sin duplicados.

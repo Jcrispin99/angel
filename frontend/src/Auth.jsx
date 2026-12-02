@@ -11,112 +11,68 @@ function Welcome({ setMode, open }) {
         <br />
         Una gran sonrisa.
       </h2>
-      <p>
-        Crea tu cuenta, comparte tus deseos y descubre a quién le alegrarás esta
-        Navidad.
-      </p>
+      <p>Participa con tu DNI y comparte tus tres deseos de Navidad.</p>
       <Button disabled={!open} onClick={() => setMode("register")}>
         Crear mi cuenta <ArrowRight size={18} />
       </Button>
-      <Button secondary onClick={() => setMode("login")}>
+      <Button secondary onClick={() => setMode("worker-login")}>
         Ya tengo cuenta
       </Button>
       {!open && (
         <p className="small-note">
-          Las inscripciones están cerradas. Si ya participas, inicia sesión.
+          Las inscripciones están cerradas. Los participantes pueden seguir
+          ingresando.
         </p>
       )}
-      <div className="auth-note">
-        <span>✧</span> Hecho para celebrar en equipo
-      </div>
+      <p className="auth-switch">
+        <button onClick={() => setMode("login")}>Acceso administrador</button>
+      </p>
+      <div className="auth-note">✧ Hecho para celebrar en equipo</div>
     </>
   );
 }
 
-function RegistrationFields() {
-  return (
-    <>
-      <Field
-        label="Nombre completo"
-        name="name"
-        autoComplete="name"
-        maxLength={150}
-        required
-      />
-      <Field
-        label="Correo de trabajo"
-        name="email"
-        type="email"
-        autoComplete="email"
-        required
-        maxLength={254}
-      />
-    </>
-  );
-}
-
-function Credentials({ register }) {
+function AdminCredentials() {
   return (
     <>
       <Field
         label="Usuario"
         name="username"
         autoComplete="username"
-        maxLength={150}
         required
+        maxLength={150}
       />
       <Field
         label="Contraseña"
         name="password"
         type="password"
-        autoComplete={register ? "new-password" : "current-password"}
-        minLength={register ? 8 : undefined}
-        maxLength={128}
+        autoComplete="current-password"
         required
+        maxLength={128}
       />
-      {register && (
-        <>
-          <Field
-            label="Repite tu contraseña"
-            name="password_confirm"
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            maxLength={128}
-            required
-          />
-          <p className="small-note">
-            Usa al menos 8 caracteres. Evita contraseñas comunes o solo números.
-          </p>
-        </>
-      )}
     </>
   );
 }
 
 const FORM_COPY = {
   register: {
-    eyebrow: "TU NAVIDAD EMPIEZA AQUÍ",
     title: "Crea tu cuenta",
-    description: "Elige tu usuario y contraseña para participar.",
+    description: "Solo necesitamos tu DNI de 8 dígitos.",
     submit: "Registrarme",
-    prompt: "¿Ya tienes cuenta?",
-    switchLabel: "Inicia sesión",
-    switchTo: "login",
+  },
+  "worker-login": {
+    title: "Bienvenido de nuevo",
+    description: "Ingresa el DNI con el que te registraste.",
+    submit: "Entrar",
   },
   login: {
-    eyebrow: "QUÉ BUENO VERTE",
-    title: "Bienvenido de nuevo",
-    description: "Entra para continuar con la celebración.",
+    title: "Acceso del administrador",
+    description: "Usa tu usuario y contraseña para organizar la celebración.",
     submit: "Entrar",
-    prompt: "¿Primera vez por aquí?",
-    switchLabel: "Regístrate",
-    switchTo: "register",
   },
 };
 
 function AccountForm({ mode, setMode, busy, act }) {
-  const register = mode === "register";
   const copy = FORM_COPY[mode];
   async function submit(e) {
     e.preventDefault();
@@ -127,23 +83,30 @@ function AccountForm({ mode, setMode, busy, act }) {
       <button className="back-link" onClick={() => setMode("welcome")}>
         <ArrowLeft size={15} /> Volver
       </button>
-      <span className="eyebrow">{copy.eyebrow}</span>
+      <span className="eyebrow">NUESTRA NAVIDAD</span>
       <h2>{copy.title}</h2>
       <p>{copy.description}</p>
       <form onSubmit={submit} className="form-stack">
-        {register && <RegistrationFields />}
-        <Credentials register={register} />
+        {mode === "login" ? (
+          <AdminCredentials />
+        ) : (
+          <Field
+            label="DNI"
+            name="dni"
+            inputMode="numeric"
+            autoComplete="off"
+            pattern="[0-9]{8}"
+            minLength={8}
+            maxLength={8}
+            placeholder="8 dígitos"
+            required
+          />
+        )}
         <Button disabled={busy} type="submit">
           {busy ? "Un momento…" : copy.submit}
           <ArrowRight size={18} />
         </Button>
       </form>
-      <p className="auth-switch">
-        {copy.prompt}{" "}
-        <button onClick={() => setMode(copy.switchTo)}>
-          {copy.switchLabel}
-        </button>
-      </p>
     </>
   );
 }

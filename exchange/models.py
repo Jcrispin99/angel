@@ -4,11 +4,11 @@ from django.db.models.functions import Lower
 
 
 class User(AbstractUser):
-    email = models.EmailField(unique=True)
+    email = models.EmailField(unique=True, blank=True, null=True)
 
     def save(self, *args, **kwargs):
         self.username = self.username.strip().lower()
-        self.email = self.email.strip().lower()
+        self.email = self.email.strip().lower() if self.email else None
         super().save(*args, **kwargs)
 
     class Meta:
@@ -33,7 +33,7 @@ class Participant(models.Model):
 
     @property
     def name(self):
-        return self.user.get_full_name() or self.user.username
+        return self.user.get_full_name() or f"Trabajador {self.pk:04d}"
 
 
 class Gift(models.Model):

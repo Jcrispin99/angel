@@ -1,6 +1,6 @@
 # IKOO · Navidad
 
-Aplicación interna de intercambio navideño y premios del equipo. Python/Django en el backend, React/Vite en el frontend y SQLite. Cada trabajador crea su propio usuario y contraseña.
+Aplicación interna de intercambio navideño y premios del equipo. Python/Django en el backend, React/Vite en el frontend y SQLite. Cada trabajador se registra e ingresa solo con su DNI de 8 dígitos. El administrador usa usuario y contraseña.
 
 ## Probar localmente
 
@@ -20,13 +20,13 @@ npm --prefix frontend run build
 
 Abre http://127.0.0.1:8000. `createsuperuser` te pide el usuario, correo y contraseña del organizador. Inicia sesión con esa cuenta en la misma aplicación: aparecerá **Organizar evento**. No se incluye ninguna contraseña predeterminada en la base real.
 
-La cuenta del organizador administra el evento; los trabajadores se registran desde **Crear mi cuenta**. Sus contraseñas se guardan mediante el sistema de hash de Django. Las sesiones usan cookies HTTP-only y las escrituras requieren CSRF.
+La cuenta del organizador administra el evento; los trabajadores se registran desde **Crear mi cuenta**. Los trabajadores no tienen contraseña. La contraseña del administrador se guarda mediante el sistema de hash de Django. Las sesiones usan cookies HTTP-only y las escrituras requieren CSRF.
 
 ## Flujo de uso
 
 1. El organizador configura nombre del evento, fecha de intercambio y presupuesto en soles (valor inicial editable: S/ 50).
-2. Los trabajadores crean una cuenta con usuario, nombre completo, correo y contraseña, y guardan sus tres alternativas de regalo. Cada una admite una descripción y un enlace HTTP/HTTPS opcionales.
-3. El organizador verifica cada cuenta y aprueba una por trabajador. Solo los aprobados participan del sorteo, proponen categorías, nominan y votan. El correo único no sustituye esta verificación de identidad.
+2. Los trabajadores crean una cuenta solo con su DNI, y guardan sus tres alternativas de regalo. Cada una admite una descripción y un enlace HTTP/HTTPS opcionales.
+3. El organizador verifica cada cuenta y aprueba una por trabajador. Solo los aprobados participan del sorteo, proponen categorías, nominan y votan. Un DNI único no verifica identidad: conocerlo permite entrar como ese trabajador. Las cuentas administrativas están excluidas del ingreso por DNI.
 4. Antes del sorteo, todos los aprobados deben tener tres regalos. Se cierran inscripciones y se ejecuta el sorteo. Es definitivo: cada persona da y recibe exactamente un regalo; nadie se asigna a sí mismo. Funciona con cantidades pares e impares, desde dos personas.
 5. Cada participante consulta únicamente su destinatario y sus regalos en **Mi amigo secreto**. Los participantes no pueden consultar quién les regala. El panel de organización tampoco muestra la lista de asignaciones. El responsable del servidor sí tiene acceso técnico a SQLite.
 6. Los participantes proponen categorías; el organizador las aprueba y después se nominan compañeros. Al abrir la votación, las categorías, las nominaciones y la aprobación de participantes quedan bloqueadas.
@@ -97,3 +97,7 @@ npm run format:check
 ```
 
 `scripts/quality.py` adapta únicamente la carga de los analizadores empaquetados de tree-sitter para usarlos sin descargas adicionales. Mantiene intactos los cálculos de las tres herramientas. Los informes se guardan en `.metrics/` y `frontend/.metrics/`.
+
+## Trabajadores de prueba
+
+Ejecuta `.venv/bin/python manage.py seed_workers` con inscripciones y nominaciones abiertas. Crea cinco cuentas aprobadas con DNI ficticio `90000001` a `90000005`, nombres de demostración y tres regalos cada una. Los enlaces example.com son ilustrativos. El comando se puede repetir sin duplicar ni sobrescribir regalos editados. Las cuentas normales no piden nombres y aparecen con un identificador «Trabajador NNNN».

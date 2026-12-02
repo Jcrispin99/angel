@@ -45,41 +45,28 @@ beforeEach(() => {
   );
 });
 
-it("lets a worker create their own account with matching password fields", async () => {
+it("registers a worker with only DNI", async () => {
   render(<App />);
   fireEvent.click(
     await screen.findByRole("button", { name: "Crear mi cuenta" }),
   );
-  fireEvent.change(screen.getByLabelText("Nombre completo"), {
-    target: { value: "Ana Pérez" },
-  });
-  fireEvent.change(screen.getByLabelText("Correo de trabajo"), {
-    target: { value: "ana@example.com" },
-  });
-  fireEvent.change(screen.getByLabelText("Usuario"), {
-    target: { value: "ana" },
-  });
-  fireEvent.change(screen.getByLabelText("Contraseña"), {
-    target: { value: "Navidad!2026" },
-  });
-  fireEvent.change(screen.getByLabelText("Repite tu contraseña"), {
-    target: { value: "Navidad!2026" },
+  expect(screen.queryByLabelText("Contraseña")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Correo de trabajo")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("Nombre completo")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByLabelText("DNI"), {
+    target: { value: "01234567" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Registrarme" }));
   await screen.findByRole("heading", { name: /Hola, Ana/ });
   const request = calls.find((call) => call.url === "/api/register");
-  expect(JSON.parse(request.options.body)).toMatchObject({
-    username: "ana",
-    password: "Navidad!2026",
-    password_confirm: "Navidad!2026",
-  });
+  expect(JSON.parse(request.options.body)).toEqual({ dni: "01234567" });
   expect(request.options.headers["X-CSRFToken"]).toBe("token");
 });
 
 it("shows a server error without losing the registration form", async () => {
   render(<App />);
   fireEvent.click(
-    await screen.findByRole("button", { name: "Ya tengo cuenta" }),
+    await screen.findByRole("button", { name: "Acceso administrador" }),
   );
   vi.mocked(fetch).mockResolvedValueOnce({
     ok: false,
