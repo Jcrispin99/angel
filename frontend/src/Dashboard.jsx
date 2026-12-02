@@ -105,7 +105,7 @@ export function Home({ state, navigate }) {
             title="Tres ideas, mucha ilusión"
             done={gifts.length === 3}
           >
-            Elige tres alternativas para ayudar a tu amigo secreto.
+            Empieza con una y completa las tres para entrar al sorteo.
           </Step>
           <Step
             number="03"

@@ -123,6 +123,6 @@ it("saves three gift alternatives and displays confirmation", async () => {
   expect(sent).toHaveLength(3);
   expect(sent.map((gift) => gift.price)).toEqual(["45.90", "", ""]);
   expect(await screen.findByRole("status")).toHaveTextContent(
-    "Tus tres regalos quedaron guardados.",
+    "Tus regalos quedaron guardados.",
   );
 });

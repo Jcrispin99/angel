@@ -25,7 +25,6 @@ function GiftEditor({ gift, index, update }) {
         value={gift.title}
         onChange={(e) => update(index, "title", e.target.value)}
         maxLength={100}
-        required
       />
       <label className="field">
         <span>
@@ -89,7 +88,9 @@ function Registered({ participants, me }) {
 
 export default function Gifts({ state, act, busy }) {
   const [gifts, setGifts] = useState(() =>
-    Array.from({ length: 3 }, (_, index) => editableGift(state.gifts[index])),
+    Array.from({ length: 3 }, (_, index) =>
+      editableGift(state.gifts.find(({ slot }) => slot === index + 1)),
+    ),
   );
   function update(index, field, value) {
     setGifts((previous) =>
@@ -100,7 +101,7 @@ export default function Gifts({ state, act, busy }) {
   }
   async function save(e) {
     e.preventDefault();
-    await act("gifts", { gifts }, "Tus tres regalos quedaron guardados.");
+    await act("gifts", { gifts }, "Tus regalos quedaron guardados.");
   }
   if (!state.me.participant_id)
     return (
@@ -117,7 +118,8 @@ export default function Gifts({ state, act, busy }) {
         eyebrow="UNA PISTA PARA TU AMIGO SECRETO"
         title="Mis tres deseos"
       >
-        Tres alternativas que te harían ilusión. Tu amigo secreto elegirá una.
+        Empieza con uno y completa los tres para entrar al sorteo. Tu amigo
+        secreto elegirá uno.
       </PageTitle>
       <div className="info-strip">
         <Link size={18} />
@@ -141,7 +143,10 @@ export default function Gifts({ state, act, busy }) {
                 ))}
               </div>
               <div className="save-bar">
-                <p>Podrás editar tu lista hasta que entres al sorteo.</p>
+                <p>
+                  {`Llevas ${state.gifts.length} de 3 regalos guardados. `}
+                  Podrás editar tu lista hasta que entres al sorteo.
+                </p>
                 <Button disabled={busy} type="submit">
                   <Check size={18} />
                   {busy ? "Guardando…" : "Guardar mis regalos"}

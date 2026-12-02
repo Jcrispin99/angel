@@ -30,16 +30,34 @@ def in_draw(participant):
     return Assignment.objects.filter(giver=participant).exists()
 
 
+def is_blank(gift):
+    return not any(str(gift.get(field) or "").strip() for field in ("title", "description", "url", "price"))
+
+
+def validated_gift(slot, gift):
+    try:
+        return validated(GiftForm, gift)
+    except ValidationError as error:
+        raise ValidationError([f"Opción {slot}: {message}" for message in error.messages])
+
+
+def filled_slots(data):
+    """Validate the three slots; blank ones are empty. At least one gift is needed to take part."""
+    require(isinstance(data, list) and len(data) == 3, "Envía las tres casillas de regalo, aunque alguna esté vacía.")
+    require(all(isinstance(gift, dict) for gift in data), "Cada regalo debe incluir sus datos.")
+    gifts = {slot: validated_gift(slot, gift) for slot, gift in enumerate(data, 1) if not is_blank(gift)}
+    require(gifts, "Agrega al menos un regalo para participar.")
+    return gifts
+
+
 @transaction.atomic
 def save_gifts(user, data):
     participant = Participant.objects.get(user=user)
     require(not in_draw(participant), "Tu lista quedó fija porque tu amigo secreto ya la está usando.")
-    require(isinstance(data, list), "Envía una lista con tus tres regalos.")
-    require(len(data) == 3, "Completa exactamente tres opciones de regalo.")
-    require(all(isinstance(gift, dict) for gift in data), "Cada regalo debe incluir sus datos.")
-    gifts = [validated(GiftForm, gift) for gift in data]
-    participant.gifts.all().delete()
-    Gift.objects.bulk_create([Gift(participant=participant, slot=slot, **gift) for slot, gift in enumerate(gifts, 1)])
+    gifts = filled_slots(data)
+    participant.gifts.exclude(slot__in=gifts).delete()
+    for slot, values in gifts.items():
+        Gift.objects.update_or_create(participant=participant, slot=slot, defaults=values)
 
 
 @transaction.atomic

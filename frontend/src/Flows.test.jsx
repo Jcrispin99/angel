@@ -292,6 +292,24 @@ it("lists every registered colleague beside the gift form", () => {
   );
 });
 
+it("lets a worker start with one gift and shows how many the draw still needs", () => {
+  const blank = { title: "", description: "", url: "", price: "" };
+  state.gifts = [
+    { slot: 2, title: "Taza", description: "", url: "", price: null },
+  ];
+  render(<Gifts state={state} act={act} busy={false} />);
+  expect(screen.getByLabelText("Regalo 1")).toHaveValue("");
+  expect(screen.getByLabelText("Regalo 1")).not.toBeRequired();
+  expect(screen.getByLabelText("Regalo 2")).toHaveValue("Taza");
+  expect(screen.getByText(/Llevas 1 de 3/)).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis regalos" }));
+  expect(act).toHaveBeenCalledWith(
+    "gifts",
+    { gifts: [blank, { ...blank, title: "Taza" }, blank] },
+    expect.any(String),
+  );
+});
+
 it("keeps a gift list editable until its owner is drawn, even with registrations closed", () => {
   state.event.registration = "closed";
   state.gifts = [];

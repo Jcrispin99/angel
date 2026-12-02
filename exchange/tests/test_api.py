@@ -56,6 +56,29 @@ class ApiTests(TestCase):
             self.assertEqual(self.post("gifts", {"gifts": invalid}).status_code, 400)
             self.assertEqual(self.people[0].participant.gifts.count(), 3)
 
+    def saved_gifts(self):
+        return [(g["slot"], g["title"]) for g in self.client.get("/api/state").json()["gifts"]]
+
+    def test_workers_start_with_one_gift_and_need_three_to_enter_the_draw(self):
+        maria = self.worker("maria", gifts=0)
+        self.client.force_login(maria.user)
+        blank = {"title": "", "description": "", "url": "", "price": ""}
+        self.assertEqual(self.post("gifts", {"gifts": [blank, blank, blank]}).status_code, 400)
+        self.assertEqual(self.post("gifts", {"gifts": [blank, {"title": "Taza"}, blank]}).status_code, 200)
+        self.assertEqual(self.saved_gifts(), [(2, "Taza")])
+        self.staff()
+        self.post("draw")
+        self.assertFalse(Assignment.objects.filter(giver=maria).exists())
+        self.client.force_login(maria.user)
+        response = self.post("gifts", {"gifts": [blank, {"title": "Taza"}, {**blank, "url": "https://example.com"}]})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Opción 3", response.json()["error"])
+        self.assertEqual(self.saved_gifts(), [(2, "Taza")])
+        self.assertEqual(self.post("gifts", {"gifts": [{"title": "Libro"}, {"title": "Taza grande"}, {"title": "Gorro"}]}).status_code, 200)
+        self.assertEqual(self.saved_gifts(), [(1, "Libro"), (2, "Taza grande"), (3, "Gorro")])
+        self.assertEqual(self.post("gifts", {"gifts": [{"title": "Libro"}, blank, blank]}).status_code, 200)
+        self.assertEqual(self.saved_gifts(), [(1, "Libro")])
+
     def test_each_gift_can_carry_an_optional_amount_shown_to_the_secret_friend(self):
         data = [{**GIFTS[0], "price": "45.9"}, {**GIFTS[1], "price": ""}, GIFTS[2]]
         self.assertEqual(self.post("gifts", {"gifts": data}).status_code, 200)
