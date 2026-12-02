@@ -52,9 +52,42 @@ Abre la dirección que indique Vite, normalmente http://127.0.0.1:5173/static/. 
 - `db.sqlite3` contiene cuentas, regalos, asignaciones y votos. Está excluido de Git. Conserva copias de respaldo.
 - `SQLITE_PATH` permite usar otro archivo SQLite. Las pruebas de navegador usan archivos temporales independientes y no modifican la base real.
 - Una instalación gestiona un evento. La base debe vivir en un disco persistente, en una sola instancia del servidor. Las transacciones SQLite IMMEDIATE y restricciones únicas protegen el sorteo y los votos frente a escrituras simultáneas.
-- Esta entrega se ejecuta localmente. Para publicarla se necesita un servidor WSGI, HTTPS y servir los archivos estáticos generados con `collectstatic`. Configura `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` aleatoria y `DJANGO_ALLOWED_HOSTS` con tu dominio. Los valores se leen del entorno; un archivo `.env` no se carga automáticamente.
+- En producción se configura con variables de entorno: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` aleatoria, `DJANGO_ALLOWED_HOSTS` con tu dominio, `DJANGO_TRUST_X_FORWARDED_PROTO=1` solo detrás de un proxy que siempre reescribe esa cabecera, y `DJANGO_STATIC_ROOT` si los estáticos deben quedar en otra carpeta. Un archivo `.env` no se carga automáticamente: lo lee el script de arranque.
 - Para acceso público, añade limitación de intentos de inicio de sesión/registro en el servidor de entrada. El alta actual queda pendiente de verificación manual por el organizador.
 - Los enlaces abren la página del producto; la aplicación no descarga sus contenidos. Las tipografías usan Google Fonts y cuentan con alternativas locales si no hay conexión.
+
+## Publicación en CloudPanel
+
+En producción en https://angel.ikoodev.com: sitio Python de CloudPanel cuyo Nginx hace de proxy hacia `127.0.0.1:8090`.
+
+| Qué | Dónde (usuario `ikoodev-angel`) |
+| --- | --- |
+| Código (clon de GitHub) | `~/htdocs/angel.ikoodev.com` |
+| Entorno Python | `~/ikoo-venv` |
+| Base SQLite, fuera de la carpeta pública | `~/data/ikoo.sqlite3` |
+| Variables y clave secreta (permiso 600) | `~/.ikoo.env` |
+| Arranque y comandos de Django | `~/bin/ikoo-gunicorn`, `~/bin/ikoo-manage` |
+| Proceso (supervisor) y registro | `angel-ikoo`, `~/logs/ikoo-gunicorn.log` |
+
+El Nginx de CloudPanel sirve `.js`, `.css` e imágenes directamente desde la carpeta del sitio. Por eso `DJANGO_STATIC_ROOT` apunta a `~/htdocs/angel.ikoodev.com/static`.
+
+Crear la cuenta del organizador (una vez, como root en el VPS):
+
+```sh
+sudo -u ikoodev-angel /home/ikoodev-angel/bin/ikoo-manage createsuperuser
+```
+
+Publicar una versión nueva después de `git push`:
+
+```sh
+sudo -u ikoodev-angel -H bash -lc 'cd ~/htdocs/angel.ikoodev.com && git pull --ff-only \
+  && ~/ikoo-venv/bin/pip install -q -r requirements.txt \
+  && npm --prefix frontend ci --no-audit --no-fund && npm --prefix frontend run build \
+  && ~/bin/ikoo-manage migrate --noinput && ~/bin/ikoo-manage collectstatic --noinput'
+supervisorctl restart angel-ikoo
+```
+
+Copia de seguridad de la base: `sudo -u ikoodev-angel sqlite3 /home/ikoodev-angel/data/ikoo.sqlite3 ".backup '/home/ikoodev-angel/backups/ikoo-$(date +%F).sqlite3'"`.
 
 ## Verificación
 

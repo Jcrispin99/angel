@@ -87,3 +87,12 @@
 - Monto opcional por regalo, validado en la API (no negativo, dos decimales) y visible para quien regala.
 - Lista de inscritos a la derecha de Mis regalos. La API expone solo id, nombre y aprobación, nunca el DNI. Capturas de escritorio y 390 px revisadas.
 - Calidad: 35 pruebas backend, 18 de interfaz y recorrido Chrome aprobados. Cobertura backend 99 % y frontend 92 %. CRAP máximo 8.3, sin duplicados ≥ 0.8. Mutator: dominio y servicios 100 %. En presentación el informe listó 6 supervivientes; reproducidos a mano, 4 morían con las pruebas existentes y 2 eran huecos reales (visibilidad de categorías pendientes y nombre del organizador), cubiertos con pruebas nuevas.
+
+## 2026-12-02 · Publicación en el VPS (angel.ikoodev.com)
+
+- Inspección de solo lectura: CloudPanel con Ubuntu 24.04, Python 3.12, Node 22.23, supervisor y Nginx como proxy hacia 127.0.0.1:8090 con `X-Forwarded-Proto`. Nginx sirve los estáticos desde la carpeta del sitio, así que se recopilan en `<sitio>/static`.
+- Prueba roja y cambio en la configuración: `DJANGO_TRUST_X_FORWARDED_PROTO` y `DJANGO_STATIC_ROOT`; gunicorn como servidor WSGI. Prueba de humo local con DEBUG=0: redirección 301, registro con CSRF válido 201 y Origin falso 403.
+- Push a GitHub y `git pull` en el VPS. Instalado `python3.12-venv` (faltaba en el sistema). Entorno Python fuera de la carpeta pública, interfaz compilada en el servidor, clave secreta generada en el VPS sin mostrarla, base nueva en `~/data`, migraciones y collectstatic.
+- Proceso `angel-ikoo` en supervisor. Comprobado desde fuera: http→https 301, página/JS/CSS 200, POST con CSRF llega a validación (400) y sin CSRF 403, `.git` y código fuente 404, Chrome sin errores de JavaScript.
+- Base de producción vacía: sin trabajadores de demostración. La cuenta del organizador la crea el responsable con `createsuperuser` para que solo él conozca la contraseña. HSTS sin activar a propósito.
+- No se pudo migrar la base local ni reiniciar el servidor local (8000): el permiso fue denegado. Queda pendiente para el responsable.
