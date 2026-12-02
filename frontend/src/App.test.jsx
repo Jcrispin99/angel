@@ -45,22 +45,39 @@ beforeEach(() => {
   );
 });
 
-it("registers a worker with only DNI", async () => {
+it("registers a worker with DNI, names and surnames but no password", async () => {
   render(<App />);
   fireEvent.click(
     await screen.findByRole("button", { name: "Crear mi cuenta" }),
   );
   expect(screen.queryByLabelText("Contraseña")).not.toBeInTheDocument();
   expect(screen.queryByLabelText("Correo de trabajo")).not.toBeInTheDocument();
-  expect(screen.queryByLabelText("Nombre completo")).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("DNI"), {
-    target: { value: "01234567" },
-  });
+  for (const [label, value] of [
+    ["DNI", "01234567"],
+    ["Nombres", "María Elena"],
+    ["Apellidos", "Pérez Rojas"],
+  ]) {
+    expect(screen.getByLabelText(label)).toBeRequired();
+    fireEvent.change(screen.getByLabelText(label), { target: { value } });
+  }
   fireEvent.click(screen.getByRole("button", { name: "Registrarme" }));
   await screen.findByRole("heading", { name: /Hola, Ana/ });
   const request = calls.find((call) => call.url === "/api/register");
-  expect(JSON.parse(request.options.body)).toEqual({ dni: "01234567" });
+  expect(JSON.parse(request.options.body)).toEqual({
+    dni: "01234567",
+    first_name: "María Elena",
+    last_name: "Pérez Rojas",
+  });
   expect(request.options.headers["X-CSRFToken"]).toBe("token");
+});
+
+it("asks only for the DNI when a worker signs in again", async () => {
+  render(<App />);
+  fireEvent.click(
+    await screen.findByRole("button", { name: "Ya tengo cuenta" }),
+  );
+  expect(screen.getByLabelText("DNI")).toBeVisible();
+  expect(screen.queryByLabelText("Nombres")).not.toBeInTheDocument();
 });
 
 it("shows a server error without losing the registration form", async () => {

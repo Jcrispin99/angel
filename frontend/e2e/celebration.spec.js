@@ -6,10 +6,13 @@ async function register(page, username, name) {
   await page.goto("/");
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
   await page.getByLabel("DNI", { exact: true }).fill(username);
+  const [firstName, lastName] = name.split(" ");
+  await page.getByLabel("Nombres", { exact: true }).fill(firstName);
+  await page.getByLabel("Apellidos", { exact: true }).fill(lastName);
   await page.getByRole("button", { name: "Registrarme" }).click();
   await expect(
     page.getByRole("heading", {
-      name: /Hola, Trabajador/,
+      name: new RegExp(`Hola, ${name.split(" ")[0]}`),
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Mis regalos", exact: true }).click();
@@ -72,7 +75,7 @@ test("workers register, receive private assignments and nominate once as their v
   const registered = ana.getByRole("complementary", { name: /Inscritos/ });
   await expect(registered.getByRole("listitem")).toHaveCount(2);
   await expect(
-    registered.getByRole("listitem").filter({ hasText: "Trabajador 0002" }),
+    registered.getByRole("listitem").filter({ hasText: "Luis Torres" }),
   ).toContainText("Por confirmar");
   await ana.screenshot({
     path: "../artifacts/gifts-desktop.png",
@@ -89,7 +92,7 @@ test("workers register, receive private assignments and nominate once as their v
   await ana.setViewportSize({ width: 1440, height: 1000 });
   await login(admin, "organizador", "Organiza!Prueba2026");
   await admin.getByRole("button", { name: "Organizar evento" }).click();
-  for (const name of ["Trabajador 0001", "Trabajador 0002"]) {
+  for (const name of ["Ana Pérez", "Luis Torres"]) {
     await admin
       .getByRole("row")
       .filter({ hasText: name })
@@ -114,14 +117,12 @@ test("workers register, receive private assignments and nominate once as their v
     .click();
   await expect(admin.locator(".review-row")).toContainText("Aprobada");
   await ana.getByRole("button", { name: "Actualizar" }).click();
-  await ana.getByLabel("Elige a un compañero").fill("0002");
-  await ana
-    .getByRole("option", { name: "Trabajador 0002", exact: true })
-    .click();
+  await ana.getByLabel("Elige a un compañero").fill("luis");
+  await ana.getByRole("option", { name: "Luis Torres", exact: true }).click();
   await confirm(ana, "Nominar");
-  await expect(ana.getByText("Tu voto: Trabajador 0002")).toBeVisible();
+  await expect(ana.getByText("Tu voto: Luis Torres")).toBeVisible();
   await expect(ana.getByLabel("Elige a un compañero")).toHaveCount(0);
-  await expect(ana.locator(".nominees")).toContainText("Trabajador 0002");
+  await expect(ana.locator(".nominees")).toContainText("Luis Torres");
   await expect(admin.getByText("Inscripciones abiertas")).toBeVisible();
   await confirm(admin, "Sortear a los listos");
   await expect(admin.getByRole("status")).toContainText("Sorteo realizado");
@@ -130,7 +131,7 @@ test("workers register, receive private assignments and nominate once as their v
     .getByRole("button", { name: "Mi amigo secreto", exact: true })
     .click();
   await expect(
-    ana.getByRole("heading", { name: "Trabajador 0002", exact: true }),
+    ana.getByRole("heading", { name: "Luis Torres", exact: true }),
   ).toBeVisible();
   await expect(
     ana.getByRole("link", { name: /Ver Libro de Luis/ }),

@@ -23,9 +23,9 @@ def session(request, data):
 @transaction.atomic
 def register(request, data):
     services.registration_open()
-    values = forms.validated(forms.DniForm, data)
+    values = forms.validated(forms.RegistrationForm, data)
     services.require(not User.objects.filter(username=values["dni"]).exists(), "Este DNI ya está registrado. Usa la opción de ingreso correspondiente.")
-    user = User.objects.create_user(username=values["dni"], password=None)
+    user = User.objects.create_user(username=values["dni"], password=None, first_name=values["first_name"], last_name=values["last_name"])
     Participant.objects.create(user=user)
     auth_login(request, user)
     return JsonResponse({"ok": True}, status=201)

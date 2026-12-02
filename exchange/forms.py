@@ -17,6 +17,16 @@ class DniForm(forms.Form):
                            error_messages={"invalid": "Ingresa exactamente 8 dígitos."})
 
 
+class PersonNameField(forms.CharField):
+    def to_python(self, value):
+        return " ".join(super().to_python(value).split())
+
+
+class RegistrationForm(DniForm):
+    first_name = PersonNameField(label="Nombres", max_length=80)
+    last_name = PersonNameField(label="Apellidos", max_length=80)
+
+
 class LoginForm(forms.Form):
     username = forms.CharField(label="Usuario", max_length=150)
     password = forms.CharField(label="Contraseña", strip=False, max_length=128)

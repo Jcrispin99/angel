@@ -11,7 +11,7 @@ function Welcome({ setMode, open }) {
         <br />
         Una gran sonrisa.
       </h2>
-      <p>Participa con tu DNI y comparte tus tres deseos de Navidad.</p>
+      <p>Participa con tu DNI y comparte tus deseos de Navidad.</p>
       <Button disabled={!open} onClick={() => setMode("register")}>
         Crear mi cuenta <ArrowRight size={18} />
       </Button>
@@ -57,7 +57,8 @@ function AdminCredentials() {
 const FORM_COPY = {
   register: {
     title: "Crea tu cuenta",
-    description: "Solo necesitamos tu DNI de 8 dígitos.",
+    description:
+      "Tu DNI de 8 dígitos y tu nombre completo. El organizador confirmará tu inscripción.",
     submit: "Registrarme",
   },
   "worker-login": {
@@ -72,8 +73,53 @@ const FORM_COPY = {
   },
 };
 
+function DniField() {
+  return (
+    <Field
+      label="DNI"
+      name="dni"
+      inputMode="numeric"
+      autoComplete="off"
+      pattern="[0-9]{8}"
+      minLength={8}
+      maxLength={8}
+      placeholder="8 dígitos"
+      required
+    />
+  );
+}
+
+function RegistrationFields() {
+  return (
+    <>
+      <DniField />
+      <Field
+        label="Nombres"
+        name="first_name"
+        autoComplete="given-name"
+        maxLength={80}
+        required
+      />
+      <Field
+        label="Apellidos"
+        name="last_name"
+        autoComplete="family-name"
+        maxLength={80}
+        required
+      />
+    </>
+  );
+}
+
+const FIELDS = {
+  register: RegistrationFields,
+  "worker-login": DniField,
+  login: AdminCredentials,
+};
+
 function AccountForm({ mode, setMode, busy, act }) {
   const copy = FORM_COPY[mode];
+  const Fields = FIELDS[mode];
   async function submit(e) {
     e.preventDefault();
     await act(mode, Object.fromEntries(new FormData(e.currentTarget)));
@@ -87,21 +133,7 @@ function AccountForm({ mode, setMode, busy, act }) {
       <h2>{copy.title}</h2>
       <p>{copy.description}</p>
       <form onSubmit={submit} className="form-stack">
-        {mode === "login" ? (
-          <AdminCredentials />
-        ) : (
-          <Field
-            label="DNI"
-            name="dni"
-            inputMode="numeric"
-            autoComplete="off"
-            pattern="[0-9]{8}"
-            minLength={8}
-            maxLength={8}
-            placeholder="8 dígitos"
-            required
-          />
-        )}
+        <Fields />
         <Button disabled={busy} type="submit">
           {busy ? "Un momento…" : copy.submit}
           <ArrowRight size={18} />
