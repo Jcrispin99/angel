@@ -61,6 +61,12 @@ class RecordForm(forms.Form):
     id = forms.IntegerField(min_value=1)
 
 
+class DrawRuleForm(forms.Form):
+    kind = forms.ChoiceField(choices=[("avoid", "No deben tocarse"), ("force", "Debe regalarle a")])
+    giver_id = forms.IntegerField(min_value=1)
+    receiver_id = forms.IntegerField(min_value=1)
+
+
 class ApprovalForm(RecordForm):
     approved = forms.BooleanField(required=False)
 

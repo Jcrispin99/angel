@@ -61,6 +61,31 @@ class Assignment(models.Model):
         constraints = [models.CheckConstraint(condition=~models.Q(giver=models.F("receiver")), name="no_self_gift")]
 
 
+class DrawRule(models.Model):
+    """Organizer rule for the coming rounds. "avoid" is mutual: neither gives to the other."""
+    kind = models.CharField(max_length=5, choices=[("avoid", "No deben tocarse"), ("force", "Debe regalarle a")])
+    giver = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="+")
+    receiver = models.ForeignKey(Participant, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["kind", "giver", "receiver"], name="unique_draw_rule"),
+            models.UniqueConstraint(fields=["giver"], condition=models.Q(kind="force"), name="one_forced_receiver"),
+            models.UniqueConstraint(fields=["receiver"], condition=models.Q(kind="force"), name="one_forced_giver"),
+            models.CheckConstraint(condition=~models.Q(giver=models.F("receiver")), name="rule_between_two_people"),
+        ]
+
+
+class DraftPair(models.Model):
+    """Unpublished preview of the next round. Only the organizer sees it; publishing copies it to Assignment."""
+    giver = models.OneToOneField(Participant, on_delete=models.CASCADE, related_name="+")
+    receiver = models.OneToOneField(Participant, on_delete=models.CASCADE, related_name="+")
+
+    class Meta:
+        ordering = ["id"]
+
+
 class Category(models.Model):
     title = models.CharField(max_length=80)
     title_key = models.CharField(max_length=160, unique=True, editable=False, default="")

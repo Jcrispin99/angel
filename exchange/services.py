@@ -5,7 +5,7 @@ from django.db.models import Count, Q
 from .domain import make_assignments
 from .forms import GiftForm, validated
 from .images import normalized_image
-from .models import Assignment, Category, Event, Gift, Nomination, Participant
+from .models import Assignment, Category, DraftPair, DrawRule, Event, Gift, Nomination, Participant
 
 
 def require(condition, message):
@@ -81,17 +81,83 @@ def save_gifts(user, data, files):
         store_gift(participant, slot, values, images.get(slot))
 
 
+def ready_ids():
+    """Approved people with three gifts who are not in a published round yet."""
+    ready = Participant.objects.filter(approved=True, assignment__isnull=True).annotate(gift_count=Count("gifts"))
+    return set(ready.filter(gift_count=3).values_list("id", flat=True))
+
+
+def round_rules(ready):
+    """Rules among this round's people. A forced link needs both people in the same round."""
+    avoid, force = [], {}
+    for rule in DrawRule.objects.select_related("giver__user", "receiver__user"):
+        inside = (rule.giver_id in ready) + (rule.receiver_id in ready)
+        waiting = rule.receiver if rule.giver_id in ready else rule.giver
+        require(rule.kind == "avoid" or inside != 1,
+                f"{rule.giver.name} debe regalarle a {rule.receiver.name}, pero {waiting.name} aún no puede entrar al sorteo "
+                "(necesita aprobación y sus tres regalos). Espera o quita la regla.")
+        if inside == 2 and rule.kind == "force":
+            force[rule.giver_id] = rule.receiver_id
+        elif inside == 2:
+            avoid.append((rule.giver_id, rule.receiver_id))
+    return avoid, force
+
+
 @transaction.atomic
-def draw():
-    """Draw a new circle among approved people with three gifts who are not drawn yet.
+def preview_draw():
+    """Draft the next round following the rules. Nobody but the organizer sees it until it is published.
 
     Earlier pairs never change, so a single newcomer waits until someone else is ready."""
-    ready = Participant.objects.filter(approved=True, assignment__isnull=True).annotate(gift_count=Count("gifts"))
-    ids = list(ready.filter(gift_count=3).values_list("id", flat=True))
-    require(len(ids) >= 2, "Para sortear se necesitan al menos dos personas aprobadas, con sus tres regalos y aún sin amigo secreto. "
-                           "Las parejas anteriores no se modifican.")
-    pairs = make_assignments(ids)
-    Assignment.objects.bulk_create([Assignment(giver_id=giver, receiver_id=receiver) for giver, receiver in pairs.items()])
+    ready = ready_ids()
+    require(len(ready) >= 2, "Para sortear se necesitan al menos dos personas aprobadas, con sus tres regalos y aún sin amigo secreto. "
+                             "Las parejas anteriores no se modifican.")
+    avoid, force = round_rules(ready)
+    try:
+        pairs = make_assignments(sorted(ready), avoid=avoid, force=force)
+    except ValueError as error:
+        raise ValidationError(str(error))
+    DraftPair.objects.all().delete()
+    DraftPair.objects.bulk_create([DraftPair(giver_id=giver, receiver_id=receiver) for giver, receiver in pairs.items()])
+
+
+@transaction.atomic
+def publish_draw():
+    drafts = list(DraftPair.objects.values_list("giver_id", "receiver_id"))
+    require(drafts, "Primero previsualiza el sorteo.")
+    require({giver for giver, _ in drafts} == ready_ids(),
+            "El borrador quedó desactualizado porque cambió quién está listo para sortear. Vuelve a previsualizar.")
+    Assignment.objects.bulk_create([Assignment(giver_id=giver, receiver_id=receiver) for giver, receiver in drafts])
+    DraftPair.objects.all().delete()
+
+
+def forced_rule_conflicts(giver, receiver):
+    require(not DrawRule.objects.filter(kind="force", giver=giver).exclude(receiver=receiver).exists(),
+            f"{giver.name} ya tiene a quién regalarle por otra regla.")
+    require(not DrawRule.objects.filter(kind="force", receiver=receiver).exclude(giver=giver).exists(),
+            f"Ya hay alguien que debe regalarle a {receiver.name}.")
+
+
+@transaction.atomic
+def add_draw_rule(data):
+    giver = Participant.objects.select_related("user").get(pk=data["giver_id"])
+    receiver = Participant.objects.select_related("user").get(pk=data["receiver_id"])
+    require(giver.pk != receiver.pk, "Elige a dos personas distintas.")
+    for person in (giver, receiver):
+        require(not in_draw(person), f"{person.name} ya está en el sorteo; sus parejas no cambian.")
+    between = DrawRule.objects.filter(Q(giver=giver, receiver=receiver) | Q(giver=receiver, receiver=giver))
+    require(not between.exclude(kind=data["kind"]).exists(), "Ya hay una regla contraria entre estas dos personas.")
+    if data["kind"] == "avoid":
+        giver, receiver = sorted((giver, receiver), key=lambda person: person.pk)
+    else:
+        forced_rule_conflicts(giver, receiver)
+    DrawRule.objects.get_or_create(kind=data["kind"], giver=giver, receiver=receiver)
+    DraftPair.objects.all().delete()
+
+
+@transaction.atomic
+def remove_draw_rule(data):
+    DrawRule.objects.get(pk=data["id"]).delete()
+    DraftPair.objects.all().delete()
 
 
 @transaction.atomic

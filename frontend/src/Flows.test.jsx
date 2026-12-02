@@ -40,6 +40,8 @@ beforeEach(() => {
         gift_count: 3,
       },
     ],
+    draw_rules: [],
+    draft: [],
     categories: [
       {
         id: 1,
@@ -168,7 +170,7 @@ function rosterPerson(id, name, extra) {
   };
 }
 
-it("organizer draws ready people in rounds without closing registrations", async () => {
+it("organizer prepares rounds from the panel without closing registrations", async () => {
   state.roster = [
     rosterPerson(1, "Ana", { drawn: true }),
     rosterPerson(2, "Luis"),
@@ -193,19 +195,18 @@ it("organizer draws ready people in rounds without closing registrations", async
   expect(
     within(row("Luis")).getByRole("button", { name: "Retirar aprobación" }),
   ).toBeEnabled();
-  fireEvent.click(screen.getByRole("button", { name: "Sortear a los listos" }));
-  const dialog = ask.mock.calls.at(-1)[0];
-  expect(dialog.message).toContain("2 personas");
-  expect(dialog.message).toContain("no cambian");
-  await dialog.action();
-  expect(act).toHaveBeenCalledWith("draw", {}, expect.any(String));
+  expect(
+    screen.getByRole("heading", { name: "Preparar el sorteo" }),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Previsualizar sorteo" }));
+  expect(act).toHaveBeenCalledWith("draw-preview", {}, expect.any(String));
   state.event.registration = "closed";
   state.roster[1].drawn = true;
   state.roster[2].drawn = true;
   state.roster[3].gift_count = 3;
   rerender(<Admin state={state} act={act} ask={ask} busy={false} />);
   expect(
-    screen.getByRole("button", { name: "Sortear a los listos" }),
+    screen.getByRole("button", { name: "Previsualizar sorteo" }),
   ).toBeDisabled();
   expect(screen.getByText(/espera a otra persona/)).toBeVisible();
   fireEvent.click(

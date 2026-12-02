@@ -68,8 +68,26 @@ def gifts(request, data):
 
 
 @endpoint(staff=True)
-def draw(request, data):
-    services.draw()
+def draw_preview(request, data):
+    services.preview_draw()
+    return ok()
+
+
+@endpoint(staff=True)
+def draw_publish(request, data):
+    services.publish_draw()
+    return ok()
+
+
+@endpoint(staff=True)
+def add_draw_rule(request, data):
+    services.add_draw_rule(forms.validated(forms.DrawRuleForm, data))
+    return ok()
+
+
+@endpoint(staff=True)
+def remove_draw_rule(request, data):
+    services.remove_draw_rule(forms.validated(forms.RecordForm, data))
     return ok()
 
 

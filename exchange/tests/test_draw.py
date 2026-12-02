@@ -1,4 +1,5 @@
 from unittest import TestCase
+from unittest.mock import patch
 from exchange.domain import make_assignments
 
 
@@ -78,3 +79,10 @@ class DrawTests(TestCase):
         avoid = [(a, b) for a in (0, 1) for b in everyone if b not in (a, 2)]
         with self.assertRaises(ValueError):
             make_assignments(everyone, avoid=avoid)
+
+    def test_the_search_may_use_exactly_its_step_limit(self):
+        # Two people without rules need exactly one search step.
+        with patch("exchange.domain.SEARCH_LIMIT", 1):
+            self.assertEqual(make_assignments([0, 1]), {0: 1, 1: 0})
+        with patch("exchange.domain.SEARCH_LIMIT", 0), self.assertRaises(ValueError):
+            make_assignments([0, 1])

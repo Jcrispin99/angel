@@ -37,6 +37,16 @@ def check_forced(people, forced, avoided):
 
 def forced_chains(people, forced):
     """Join forced links into chains. A closed loop is only possible if it holds everyone."""
+    chains = open_chains(people, forced)
+    if chains and sum(map(len, chains)) == len(people):
+        return chains
+    loop = [] if chains else whole_loop(people, forced)
+    if len(loop) == len(people):
+        return [loop]
+    raise ValueError("Las reglas «debe regalarle a» forman un círculo cerrado que deja fuera a otras personas.")
+
+
+def open_chains(people, forced):
     receivers = set(forced.values())
     chains = []
     for head in (person for person in people if person not in receivers):
@@ -44,14 +54,15 @@ def forced_chains(people, forced):
         while chain[-1] in forced:
             chain.append(forced[chain[-1]])
         chains.append(chain)
-    if chains and sum(map(len, chains)) == len(people):
-        return chains
+    return chains
+
+
+def whole_loop(people, forced):
+    """Everyone receives a forced gift, so the links form loops; follow the one through the first person."""
     loop = [people[0]]
-    while not chains and forced[loop[-1]] != people[0]:
+    while forced[loop[-1]] != people[0]:
         loop.append(forced[loop[-1]])
-    if len(loop) == len(people):
-        return [loop]
-    raise ValueError("Las reglas «debe regalarle a» forman un círculo cerrado que deja fuera a otras personas.")
+    return loop
 
 
 def chain_circle(chains, avoided):

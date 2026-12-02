@@ -1,4 +1,5 @@
-import { CalendarDays, Shuffle, Users, Trophy, Settings2 } from "lucide-react";
+import { CalendarDays, Users, Trophy, Settings2 } from "lucide-react";
+import DrawPlanner, { drawSummary } from "./DrawPlanner";
 import { Badge, Button, Field, PageTitle } from "./shared";
 
 function EventSettings({ state, act, busy }) {
@@ -53,15 +54,6 @@ function EventSettings({ state, act, busy }) {
   );
 }
 
-function drawSummary(roster) {
-  const pending = roster.filter((person) => person.approved && !person.drawn);
-  return {
-    drawn: roster.filter((person) => person.drawn).length,
-    ready: pending.filter((person) => person.gift_count === 3).length,
-    missing: pending.filter((person) => person.gift_count < 3).length,
-  };
-}
-
 function RegistrationButton({ open, act, ask, busy }) {
   if (open)
     return (
@@ -105,25 +97,13 @@ function RegistrationButton({ open, act, ask, busy }) {
 function RegistrationControls({ state, act, ask, busy }) {
   const open = state.event.registration === "open";
   const { drawn, ready, missing } = drawSummary(state.roster);
-  function requestDraw() {
-    ask({
-      title: "¿Sortear a los listos?",
-      message: `Se sortearán ${ready} personas entre sí. Las parejas ya sorteadas no cambian y cada nueva asignación es definitiva.`,
-      action: () =>
-        act(
-          "draw",
-          {},
-          "¡Sorteo realizado! Las personas sorteadas ya pueden ver a su amigo secreto.",
-        ),
-    });
-  }
   return (
     <section className="card control-card">
       <CalendarDays />
       <h2>El intercambio</h2>
       <p>
-        Sortea a quienes estén aprobados y tengan sus tres regalos. Repite el
-        sorteo para sumar a quienes lleguen después.
+        Entran al sorteo quienes estén aprobados y tengan sus tres regalos.
+        Puedes sortear varias rondas para sumar a quienes lleguen después.
       </p>
       <Badge muted={!open}>
         {open ? "Inscripciones abiertas" : "Inscripciones cerradas"}
@@ -131,16 +111,7 @@ function RegistrationControls({ state, act, ask, busy }) {
       <p className="small-note">
         {`${drawn} en el sorteo · ${ready} listos para sortear · ${missing} sin sus tres regalos`}
       </p>
-      {ready === 1 && (
-        <p className="small-note">
-          Hay 1 persona lista: espera a otra persona para sortearla sin cambiar
-          las parejas anteriores.
-        </p>
-      )}
       <div className="button-row">
-        <Button disabled={busy || ready < 2} onClick={requestDraw}>
-          <Shuffle size={17} /> Sortear a los listos
-        </Button>
         <RegistrationButton open={open} act={act} ask={ask} busy={busy} />
       </div>
     </section>
@@ -347,6 +318,7 @@ export default function Admin({ state, act, ask, busy }) {
           <RegistrationControls state={state} act={act} ask={ask} busy={busy} />
           <VotingControls state={state} act={act} ask={ask} busy={busy} />
         </div>
+        <DrawPlanner state={state} act={act} ask={ask} busy={busy} />
         <Roster state={state} act={act} ask={ask} busy={busy} />
         <CategoryReview state={state} act={act} busy={busy} />
         <p className="small-note">

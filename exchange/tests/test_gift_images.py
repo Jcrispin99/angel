@@ -83,7 +83,8 @@ class GiftImageTests(TestCase):
         self.save([GIFT, GIFT, GIFT])
         admin = User.objects.create_user("organizador", is_staff=True)
         self.client.force_login(admin)
-        self.assertEqual(self.client.post("/api/draw", "{}", content_type="application/json").status_code, 200)
+        for step in ("draw-preview", "draw-publish"):
+            self.assertEqual(self.client.post(f"/api/{step}", "{}", content_type="application/json").status_code, 200)
         self.client.force_login(luis.user)
         recipient = self.client.get("/api/state").json()["recipient"]["gifts"]
         self.assertEqual([gift["image"] is not None for gift in recipient], [False, False, True])

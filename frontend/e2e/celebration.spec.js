@@ -135,8 +135,33 @@ test("workers register, receive private assignments and nominate once as their v
   await expect(ana.getByLabel("Elige a un compañero")).toHaveCount(0);
   await expect(ana.locator(".nominees")).toContainText("Luis Torres");
   await expect(admin.getByText("Inscripciones abiertas")).toBeVisible();
-  await confirm(admin, "Sortear a los listos");
-  await expect(admin.getByRole("status")).toContainText("Sorteo realizado");
+  for (const [label, name] of [
+    ["Quién regala", "Ana Pérez"],
+    ["A quién le regala", "Luis Torres"],
+  ]) {
+    await admin.getByLabel(label, { exact: true }).fill(name.split(" ")[0]);
+    await admin.getByRole("option", { name, exact: true }).click();
+  }
+  await admin
+    .getByRole("form", { name: "Debe regalarle a" })
+    .getByRole("button", { name: "Agregar regla" })
+    .click();
+  await expect(
+    admin.getByText("Ana Pérez debe regalarle a Luis Torres"),
+  ).toBeVisible();
+  await admin.getByRole("button", { name: "Previsualizar sorteo" }).click();
+  await admin.getByRole("button", { name: "Ver parejas" }).click();
+  await expect(admin.getByText("Ana Pérez → Luis Torres")).toBeVisible();
+  await ana.getByRole("button", { name: "Actualizar" }).click();
+  await ana
+    .getByRole("button", { name: "Mi amigo secreto", exact: true })
+    .click();
+  await expect(ana.getByText("Estás en lista de espera")).toBeVisible();
+  await admin
+    .locator(".draw-planner")
+    .screenshot({ path: "../artifacts/draw-planner.png" });
+  await confirm(admin, "Publicar sorteo");
+  await expect(admin.getByRole("status")).toContainText("Sorteo publicado");
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await ana
     .getByRole("button", { name: "Mi amigo secreto", exact: true })

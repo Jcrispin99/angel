@@ -9,7 +9,8 @@ GIFTS = [{"title": f"Regalo {n}", "url": "https://example.com/regalo", "descript
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
-class ApiTests(TestCase):
+class ApiCase(TestCase):
+    """Three approved workers with three gifts each, an organizer and request helpers."""
     def setUp(self):
         self.event = Event.objects.get(pk=1)
         self.admin = User.objects.create_user("organizador", "admin@example.com", PASSWORD, is_staff=True)
@@ -28,9 +29,26 @@ class ApiTests(TestCase):
     def staff(self):
         self.client.force_login(self.admin)
 
+    def draw(self):
+        """Preview and publish a round, as the organizer does."""
+        preview = self.post("draw-preview")
+        return self.post("draw-publish") if preview.status_code == 200 else preview
+
     def category(self):
         return Category.objects.create(title="Mejor compañero", created_by=self.people[0], approved=True)
 
+    def worker(self, name, gifts=3, approved=True):
+        user = User.objects.create_user(name, f"{name}@example.com", PASSWORD, first_name=name.title())
+        participant = Participant.objects.create(user=user, approved=approved)
+        for slot, gift in enumerate(GIFTS[:gifts], 1):
+            Gift.objects.create(participant=participant, slot=slot, **gift)
+        return participant
+
+    def pairs(self):
+        return set(Assignment.objects.values_list("giver_id", "receiver_id"))
+
+
+class ApiTests(ApiCase):
     def test_login_logout_and_private_state(self):
         self.client.logout()
         self.assertEqual(self.client.get("/api/state").status_code, 401)
@@ -44,7 +62,7 @@ class ApiTests(TestCase):
         response = client.get("/api/session")
         self.assertIn("csrfToken", response.json())
         self.assertEqual(self.post("login", {"username": "ana", "password": PASSWORD}, client).status_code, 403)
-        self.assertEqual(self.client.get("/api/draw").status_code, 405)
+        self.assertEqual(self.client.get("/api/draw-preview").status_code, 405)
 
     def test_three_gifts_saved_atomically_and_only_to_owner(self):
         data = [{**gift, "title": "Un libro"} for gift in GIFTS]
@@ -67,7 +85,7 @@ class ApiTests(TestCase):
         self.assertEqual(self.post("gifts", {"gifts": [blank, {"title": "Taza"}, blank]}).status_code, 200)
         self.assertEqual(self.saved_gifts(), [(2, "Taza")])
         self.staff()
-        self.post("draw")
+        self.draw()
         self.assertFalse(Assignment.objects.filter(giver=maria).exists())
         self.client.force_login(maria.user)
         response = self.post("gifts", {"gifts": [blank, {"title": "Taza"}, {**blank, "url": "https://example.com"}]})
@@ -84,13 +102,14 @@ class ApiTests(TestCase):
         self.assertEqual(self.post("gifts", {"gifts": data}).status_code, 200)
         self.assertEqual([gift["price"] for gift in self.client.get("/api/state").json()["gifts"]], ["45.90", None, None])
         self.staff()
-        self.post("draw")
+        self.draw()
         giver = Assignment.objects.get(receiver=self.people[0].participant).giver
         self.client.force_login(giver.user)
         self.assertEqual(self.client.get("/api/state").json()["recipient"]["gifts"][0]["price"], "45.90")
 
     def test_only_staff_can_approve_close_or_draw(self):
-        for path, data in (("approve-participant", {"id": self.people[0].participant.pk}), ("event", {"action": "close-registration"}), ("draw", {})):
+        for path, data in (("approve-participant", {"id": self.people[0].participant.pk}), ("event", {"action": "close-registration"}), ("draw-preview", {}), ("draw-publish", {}),
+                           ("add-draw-rule", {"kind": "avoid", "giver_id": 1, "receiver_id": 2}), ("remove-draw-rule", {"id": 1})):
             self.assertEqual(self.post(path, data).status_code, 403)
 
     def test_admin_approves_pending_participant(self):
@@ -102,20 +121,10 @@ class ApiTests(TestCase):
         participant.refresh_from_db()
         self.assertTrue(participant.approved)
 
-    def worker(self, name, gifts=3, approved=True):
-        user = User.objects.create_user(name, f"{name}@example.com", PASSWORD, first_name=name.title())
-        participant = Participant.objects.create(user=user, approved=approved)
-        for slot, gift in enumerate(GIFTS[:gifts], 1):
-            Gift.objects.create(participant=participant, slot=slot, **gift)
-        return participant
-
-    def pairs(self):
-        return set(Assignment.objects.values_list("giver_id", "receiver_id"))
-
     def test_draw_runs_without_closing_and_leaves_people_without_gifts_waiting(self):
         waiting = self.worker("maria", gifts=0)
         self.staff()
-        self.assertEqual(self.post("draw").status_code, 200)
+        self.assertEqual(self.draw().status_code, 200)
         drawn = {user.participant.pk for user in self.people}
         self.assertEqual({giver for giver, _ in self.pairs()}, drawn)
         self.assertEqual({receiver for _, receiver in self.pairs()}, drawn)
@@ -125,19 +134,19 @@ class ApiTests(TestCase):
 
     def test_later_rounds_draw_newcomers_among_themselves_and_keep_previous_pairs(self):
         self.staff()
-        self.post("draw")
+        self.draw()
         first_round = self.pairs()
         self.post("event", {"action": "close-registration"})
         maria = self.worker("maria", gifts=0)
         self.client.force_login(maria.user)
         self.assertEqual(self.post("gifts", {"gifts": GIFTS}).status_code, 200)
         self.staff()
-        response = self.post("draw")
+        response = self.draw()
         self.assertEqual(response.status_code, 400)
         self.assertIn("al menos dos", response.json()["error"])
         self.assertEqual(self.pairs(), first_round)
         pedro = self.worker("pedro")
-        self.assertEqual(self.post("draw").status_code, 200)
+        self.assertEqual(self.draw().status_code, 200)
         self.assertEqual(self.pairs(), first_round | {(maria.pk, pedro.pk), (pedro.pk, maria.pk)})
 
     def test_workers_see_every_registered_colleague_without_private_data(self):
@@ -181,7 +190,7 @@ class ApiTests(TestCase):
 
     def test_gift_list_locks_only_after_its_owner_is_drawn(self):
         self.staff()
-        self.post("draw")
+        self.draw()
         self.client.force_login(self.people[0])
         self.assertEqual(self.post("gifts", {"gifts": GIFTS}).status_code, 400)
         maria = self.worker("maria", gifts=0)
@@ -190,7 +199,7 @@ class ApiTests(TestCase):
 
     def test_drawn_people_keep_approval_and_late_people_can_still_be_approved(self):
         self.staff()
-        self.post("draw")
+        self.draw()
         self.post("event", {"action": "close-registration"})
         drawn = self.people[0].participant
         self.assertEqual(self.post("approve-participant", {"id": drawn.pk, "approved": False}).status_code, 400)
@@ -205,12 +214,12 @@ class ApiTests(TestCase):
     def test_draw_is_permanent_one_to_one_and_recipient_private(self):
         self.staff()
         self.post("event", {"action": "close-registration"})
-        self.assertEqual(self.post("draw").status_code, 200)
+        self.assertEqual(self.draw().status_code, 200)
         initial = list(Assignment.objects.values_list("giver_id", "receiver_id"))
         self.assertEqual(len(initial), 3)
         self.assertEqual(len({receiver for _, receiver in initial}), 3)
         self.assertTrue(all(a != b for a, b in initial))
-        self.assertEqual(self.post("draw").status_code, 400)
+        self.assertEqual(self.draw().status_code, 400)
         self.assertEqual(initial, list(Assignment.objects.values_list("giver_id", "receiver_id")))
         self.client.force_login(self.people[0])
         state = self.client.get("/api/state").json()
@@ -328,7 +337,7 @@ class ApiTests(TestCase):
         third.save()
         self.staff()
         self.post("event", {"action": "close-registration"})
-        self.assertEqual(self.post("draw").status_code, 200)
+        self.assertEqual(self.draw().status_code, 200)
         pairs = set(Assignment.objects.values_list("giver_id", "receiver_id"))
         a, b = [user.participant.pk for user in self.people[:2]]
         self.assertEqual(pairs, {(a, b), (b, a)})
