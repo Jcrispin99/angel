@@ -74,6 +74,9 @@ export function GiftLinks({ gifts }) {
           <div>
             <h3>{gift.title}</h3>
             <p>{gift.description || "Un detalle elegido con ilusión."}</p>
+            {gift.price && (
+              <strong className="gift-price">S/ {gift.price}</strong>
+            )}
           </div>
           {gift.url && (
             <a

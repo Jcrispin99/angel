@@ -4,7 +4,7 @@ from .models import Assignment, Category, Event, Participant
 
 
 def gift_list(participant):
-    return list(participant.gifts.values("title", "description", "url"))
+    return list(participant.gifts.values("title", "description", "url", "price"))
 
 
 def person(participant):

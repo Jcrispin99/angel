@@ -51,9 +51,20 @@ class ApiTests(TestCase):
         self.assertEqual(self.post("gifts", {"gifts": data}).status_code, 200)
         self.assertEqual(self.people[0].participant.gifts.get(slot=1).title, "Un libro")
         self.assertEqual(self.people[1].participant.gifts.get(slot=1).title, "Regalo 0")
-        for invalid in ([], GIFTS[:2], GIFTS + GIFTS[:1], [{**GIFTS[0], "url": "javascript:alert(1)"}] + GIFTS[1:]):
+        for invalid in ([], GIFTS[:2], GIFTS + GIFTS[:1], [{**GIFTS[0], "url": "javascript:alert(1)"}] + GIFTS[1:],
+                        [{**GIFTS[0], "price": "-1"}] + GIFTS[1:], [{**GIFTS[0], "price": "mucho"}] + GIFTS[1:]):
             self.assertEqual(self.post("gifts", {"gifts": invalid}).status_code, 400)
             self.assertEqual(self.people[0].participant.gifts.count(), 3)
+
+    def test_each_gift_can_carry_an_optional_amount_shown_to_the_secret_friend(self):
+        data = [{**GIFTS[0], "price": "45.9"}, {**GIFTS[1], "price": ""}, GIFTS[2]]
+        self.assertEqual(self.post("gifts", {"gifts": data}).status_code, 200)
+        self.assertEqual([gift["price"] for gift in self.client.get("/api/state").json()["gifts"]], ["45.90", None, None])
+        self.staff()
+        self.post("draw")
+        giver = Assignment.objects.get(receiver=self.people[0].participant).giver
+        self.client.force_login(giver.user)
+        self.assertEqual(self.client.get("/api/state").json()["recipient"]["gifts"][0]["price"], "45.90")
 
     def test_only_staff_can_approve_close_or_draw(self):
         for path, data in (("approve-participant", {"id": self.people[0].participant.pk}), ("event", {"action": "close-registration"}), ("draw", {})):

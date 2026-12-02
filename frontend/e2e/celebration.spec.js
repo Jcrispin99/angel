@@ -20,6 +20,9 @@ async function register(page, username, name) {
     await page
       .getByLabel(`Enlace del regalo ${n} (opcional)`)
       .fill("https://example.com/regalo");
+    await page
+      .getByLabel(`Monto del regalo ${n} en S/ (opcional)`)
+      .fill("45.90");
   }
   await page.getByRole("button", { name: "Guardar mis regalos" }).click();
   await expect(page.getByRole("status")).toContainText("quedaron guardados");
@@ -113,6 +116,7 @@ test("workers register, receive private assignments and nominate once as their v
   await expect(
     ana.getByRole("link", { name: /Ver Libro de Luis/ }),
   ).toHaveCount(3);
+  await expect(ana.getByText("S/ 45.90")).toHaveCount(3);
   await confirm(admin, "Publicar resultados");
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await ana.getByRole("button", { name: "Nominaciones y votos" }).click();

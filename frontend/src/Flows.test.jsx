@@ -296,8 +296,9 @@ it("shows gift links only after assignment and opens them safely in another tab"
         title: "Un libro",
         description: "En español",
         url: "https://example.com",
+        price: "45.90",
       },
-      { title: "Una taza", description: "", url: "" },
+      { title: "Una taza", description: "", url: "", price: null },
     ],
   };
   rerender(<Recipient state={state} />);
@@ -312,6 +313,8 @@ it("shows gift links only after assignment and opens them safely in another tab"
     "href",
     "https://example.com",
   );
+  expect(screen.getByText("S/ 45.90")).toBeVisible();
+  expect(screen.getAllByText(/^S\/ /)).toHaveLength(1);
   expect(dateLabel("2026-12-23")).toContain("23 de diciembre");
 });
 

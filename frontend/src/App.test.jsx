@@ -90,14 +90,21 @@ it("saves three gift alternatives and displays confirmation", async () => {
     fireEvent.change(screen.getByLabelText(`Regalo ${i}`), {
       target: { value: `Libro ${i}` },
     });
+  fireEvent.change(
+    screen.getByLabelText("Monto del regalo 1 en S/ (opcional)"),
+    {
+      target: { value: "45.90" },
+    },
+  );
   fireEvent.click(screen.getByRole("button", { name: "Guardar mis regalos" }));
   await waitFor(() =>
     expect(calls.some((call) => call.url === "/api/gifts")).toBe(true),
   );
-  expect(
-    JSON.parse(calls.find((call) => call.url === "/api/gifts").options.body)
-      .gifts,
-  ).toHaveLength(3);
+  const sent = JSON.parse(
+    calls.find((call) => call.url === "/api/gifts").options.body,
+  ).gifts;
+  expect(sent).toHaveLength(3);
+  expect(sent.map((gift) => gift.price)).toEqual(["45.90", "", ""]);
   expect(await screen.findByRole("status")).toHaveTextContent(
     "Tus tres regalos quedaron guardados.",
   );

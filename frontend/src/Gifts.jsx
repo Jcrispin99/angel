@@ -2,8 +2,13 @@ import { useState } from "react";
 import { Check, Link, Gift } from "lucide-react";
 import { Button, Empty, Field, GiftLinks, PageTitle } from "./shared";
 
-function blankGift() {
-  return { title: "", description: "", url: "" };
+function editableGift(gift = {}) {
+  return {
+    title: gift.title || "",
+    description: gift.description || "",
+    url: gift.url || "",
+    price: gift.price ?? "",
+  };
 }
 
 function GiftEditor({ gift, index, update }) {
@@ -42,13 +47,24 @@ function GiftEditor({ gift, index, update }) {
         onChange={(e) => update(index, "url", e.target.value)}
         maxLength={1000}
       />
+      <Field
+        label={`Monto del regalo ${index + 1} en S/ (opcional)`}
+        type="number"
+        min="0"
+        max="999999.99"
+        step="0.01"
+        inputMode="decimal"
+        placeholder="Ej. 45.90"
+        value={gift.price}
+        onChange={(e) => update(index, "price", e.target.value)}
+      />
     </section>
   );
 }
 
 export default function Gifts({ state, act, busy }) {
   const [gifts, setGifts] = useState(() =>
-    Array.from({ length: 3 }, (_, index) => state.gifts[index] || blankGift()),
+    Array.from({ length: 3 }, (_, index) => editableGift(state.gifts[index])),
   );
   function update(index, field, value) {
     setGifts((previous) =>
