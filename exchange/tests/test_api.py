@@ -245,6 +245,21 @@ class ApiTests(TestCase):
         self.assertEqual(self.post("categories", {"title": "Tarde"}).status_code, 400)
         self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": self.people[2].participant.pk}).status_code, 400)
 
+    def test_workers_see_approved_categories_and_only_their_own_pending_proposals(self):
+        Category.objects.create(title="Aprobada de Ana", created_by=self.people[0], approved=True)
+        Category.objects.create(title="Pendiente de Ana", created_by=self.people[0])
+        Category.objects.create(title="Pendiente de Luis", created_by=self.people[1])
+        self.client.force_login(self.people[1])
+        titles = [c["title"] for c in self.client.get("/api/state").json()["categories"]]
+        self.assertEqual(titles, ["Aprobada de Ana", "Pendiente de Luis"])
+        self.staff()
+        self.assertEqual(len(self.client.get("/api/state").json()["categories"]), 3)
+
+    def test_organizer_without_participation_is_named_by_username(self):
+        self.staff()
+        me = self.client.get("/api/state").json()["me"]
+        self.assertEqual((me["name"], me["participant_id"], me["approved"]), ("organizador", None, False))
+
     def test_bad_json_and_unknown_objects_return_controlled_errors(self):
         response = self.client.post("/api/gifts", "[]", content_type="application/json")
         self.assertEqual(response.status_code, 400)
