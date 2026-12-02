@@ -60,6 +60,8 @@
 - Nominación: elección definitiva de un compañero por participante y categoría. Cada nominación es un voto.
 - Ronda de sorteo: círculo nuevo entre los aprobados con tres regalos que aún no tienen amigo secreto.
 - En espera: aprobado sin amigo secreto, porque le faltan regalos o porque es la única persona lista.
+- Regla de sorteo: «no deben tocarse» (mutua) o «debe regalarle a» (dirigida), aplicable a personas aún no sorteadas.
+- Borrador: ronda previsualizada que solo ve el organizador; publicarla la convierte en asignaciones definitivas.
 
 ## Acceso por DNI y datos de prueba · actualización solicitada
 
@@ -104,3 +106,10 @@
 - Regalos parciales: tres casillas fijas, basta una para guardar y el sorteo sigue exigiendo tres. Las casillas a medio llenar se rechazan indicando cuál. Los regalos se actualizan en su sitio en vez de borrarse y recrearse (necesario para conservar imágenes). Durante el cambio el decorador atómico quedó sobre la función equivocada; se detectó al revisar y se corrigió antes del commit.
 - Imágenes por regalo: validadas una sola vez al entrar (formato, 5 MB, 50 MP), enderezadas, reducidas a 1200 px y recodificadas a WebP sin metadatos ni GPS, con nombre aleatorio. Viajan en el mismo envío multipart que los regalos, así el guardado sigue siendo atómico. Los archivos reemplazados o eliminados se borran tras confirmar la transacción. Permisos explícitos 755/644: una prueba con umask 0 mostró carpetas 777.
 - Calidad: 49 pruebas backend, 22 de interfaz y recorrido Chrome con imágenes aprobados. Cobertura backend 99 %, CRAP máximo 8.3. Mutator: servicios y http 100 %; los 2 supervivientes de frontera en images.py se eliminaron con una prueba de límites inclusivos, reproducidos a mano.
+
+## 2026-12-02 · Reglas del sorteo, borrador y publicación
+
+- Dominio (pruebas rojas primero): el sorteo sigue siendo un único círculo (sin parejas mutuas) y ahora respeta pares a evitar y enlaces obligatorios. Los enlaces se encadenan y una búsqueda aleatoria en profundidad ordena las cadenas. Las reglas contradictorias o imposibles dan un error legible. Un tope de 200 000 pasos evita búsquedas de horas: se comprobó que con 12 personas la búsqueda completa terminaba sola en 0,7 s, así que la prueba se llevó a 16 personas, donde sin tope no terminaría. 150 personas con 30 exclusiones y 10 enlaces: menos de 1 ms por sorteo.
+- Backend: DrawRule y DraftPair, separado de Assignment para que lo publicado siga siendo siempre definitivo. Previsualizar y publicar sustituyen a /api/draw. Las reglas se validan al crearlas y cualquier cambio de regla descarta el borrador. Un borrador queda desactualizado si cambia quién está listo. Los ayudantes de prueba se movieron a una base ApiCase porque heredar ApiTests duplicaba sus pruebas.
+- Interfaz: tarjeta «Preparar el sorteo» con formularios de reglas, lista en palabras, borrador con parejas ocultas por defecto, volver a sortear y publicar con confirmación. Recorrido Chrome: regla forzada, previsualización, el trabajador sigue en espera y se publica.
+- Calidad: 62 pruebas backend, 26 de interfaz y recorrido Chrome aprobados. CRAP máximo 8.3 (se dividió forced_chains, que estaba en 9.0). Sin duplicados. Mutator: dominio, servicios y presentación al 100 % tras reproducir a mano los supervivientes. Dos eran desfases del contador de búsqueda (cubiertos con una prueba de límite exacto) y tres eran guardas muertas en resultados de votación desde que todo nominado tiene al menos un voto (eliminadas).

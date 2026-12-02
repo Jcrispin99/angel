@@ -13,18 +13,20 @@
   {:name "Gifts", :namespace "Gifts", :complexity 5, :coverage 87.5, :crap 5.0488}
   {:name "Confirmation", :namespace "shared", :complexity 5, :coverage 87.5, :crap 5.0488}
   {:name "GiftLinks", :namespace "shared", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "RuleForm", :namespace "DrawPlanner", :complexity 4, :coverage 80.0, :crap 4.128}
   {:name "Shell", :namespace "App", :complexity 3, :coverage 50.0, :crap 4.125}
   {:name "NominateForm", :namespace "Nominations", :complexity 4, :coverage 83.3333, :crap 4.0741}
   {:name "Nominees", :namespace "Nominations", :complexity 4, :coverage 83.3333, :crap 4.0741}
-  {:name "RegistrationControls", :namespace "Admin", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "drawStatus", :namespace "Admin", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "Notice", :namespace "App", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "waitingReason", :namespace "Dashboard", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "Draft", :namespace "DrawPlanner", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "EventSettings", :namespace "Admin", :complexity 3, :coverage 75.0, :crap 3.1406}
   {:name "VotingControls", :namespace "Admin", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "AppContent", :namespace "App", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "NavItem", :namespace "App", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "Step", :namespace "Dashboard", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "DraftPairs", :namespace "DrawPlanner", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "Registered", :namespace "Gifts", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "selectedLabel", :namespace "SearchSelect", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "Roster", :namespace "Admin", :complexity 2, :coverage 50.0, :crap 2.5}
@@ -33,11 +35,14 @@
   {:name "Proposal", :namespace "Nominations", :complexity 2, :coverage 50.0, :crap 2.5}
   {:name "voteLabel", :namespace "Nominations", :complexity 2, :coverage 50.0, :crap 2.5}
   {:name "RegistrationButton", :namespace "Admin", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "drawSummary", :namespace "Admin", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "RegistrationControls", :namespace "Admin", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "AccountForm", :namespace "Auth", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "Auth", :namespace "Auth", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "Recipient", :namespace "Dashboard", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "dateLabel", :namespace "Dashboard", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "RuleList", :namespace "DrawPlanner", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "drawSummary", :namespace "DrawPlanner", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "ruleText", :namespace "DrawPlanner", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "giftUpload", :namespace "Gifts", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "MyVote", :namespace "Nominations", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "ChoiceList", :namespace "SearchSelect", :complexity 2, :coverage 100.0, :crap 2.0}
@@ -49,6 +54,7 @@
   {:name "AdminCredentials", :namespace "Auth", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "DniField", :namespace "Auth", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "RegistrationFields", :namespace "Auth", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "DrawPlanner", :namespace "DrawPlanner", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "normalized", :namespace "SearchSelect", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "loadSession", :namespace "api", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "Brand", :namespace "shared", :complexity 1, :coverage 100.0, :crap 1.0}
