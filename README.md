@@ -72,11 +72,13 @@ En producción en https://angel.ikoodev.com: sitio Python de CloudPanel cuyo Ngi
 
 El Nginx de CloudPanel sirve `.js`, `.css` e imágenes directamente desde la carpeta del sitio. Por eso `DJANGO_STATIC_ROOT` y `DJANGO_MEDIA_ROOT` apuntan a `static/` y `media/` dentro de ella (ambas fuera de Git). Haz copia de `media/` junto con la base.
 
-Crear la cuenta del organizador (una vez, como root en el VPS):
+Crear la cuenta del organizador (una vez). Si entraste como root:
 
 ```sh
 sudo -u ikoodev-angel /home/ikoodev-angel/bin/ikoo-manage createsuperuser
 ```
+
+Si ya eres `ikoodev-angel` (por ejemplo, después de `su ikoodev-angel`), sin `sudo`: `~/bin/ikoo-manage createsuperuser`. Usa un usuario distinto de tu DNI (por ejemplo `organizador`): el DNI queda libre para inscribirte también como participante desde **Crear mi cuenta**, y así organizas con una cuenta y participas con la otra.
 
 Publicar una versión nueva después de `git push`:
 
