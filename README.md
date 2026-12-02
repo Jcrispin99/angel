@@ -1,6 +1,6 @@
 # IKOO · Navidad
 
-Aplicación interna de intercambio navideño y premios del equipo. Python/Django en el backend, React/Vite en el frontend y SQLite. Cada trabajador se registra e ingresa solo con su DNI de 8 dígitos. El administrador usa usuario y contraseña.
+Aplicación interna de intercambio navideño y premios del equipo. Python/Django en el backend, React/Vite en el frontend y SQLite. Cada trabajador se registra con su DNI de 8 dígitos, sus nombres y apellidos, y vuelve a ingresar solo con el DNI. El administrador usa usuario y contraseña.
 
 ## Probar localmente
 
@@ -25,8 +25,8 @@ La cuenta del organizador administra el evento; los trabajadores se registran de
 ## Flujo de uso
 
 1. El organizador configura nombre del evento, fecha de intercambio y presupuesto en soles (valor inicial editable: S/ 50).
-2. Los trabajadores crean una cuenta solo con su DNI y guardan sus tres alternativas de regalo. Cada una admite una descripción, un enlace HTTP/HTTPS y un monto en soles, todos opcionales. A la derecha de **Mis regalos** cada trabajador ve la lista de inscritos (solo nombres; los pendientes aparecen como «Por confirmar»).
-3. El organizador verifica cada cuenta y aprueba una por trabajador. Solo los aprobados participan del sorteo, proponen categorías y nominan. Un DNI único no verifica identidad: conocerlo permite entrar como ese trabajador. Las cuentas administrativas están excluidas del ingreso por DNI.
+2. Los trabajadores crean su cuenta con DNI, nombres y apellidos, y pueden empezar con un solo regalo; necesitarán los tres para entrar al sorteo. Cada casilla admite una descripción, un enlace HTTP/HTTPS, un monto en soles y una imagen, todos opcionales. Una casilla a medio llenar (por ejemplo, con enlace pero sin nombre) se rechaza indicando cuál es. A la derecha de **Mis regalos** cada trabajador ve la lista de inscritos (solo nombres; los pendientes aparecen como «Por confirmar»).
+3. El organizador (o cualquier cuenta administradora) revisa cada inscripción y la **aprueba** o la **rechaza**. Mientras está pendiente, la persona puede ir subiendo sus regalos. Rechazar elimina la inscripción, sus regalos e imágenes y libera el DNI para registrarse de nuevo; a una persona aprobada primero hay que retirarle la aprobación, y nadie que ya esté en el sorteo puede ser retirado. Solo los aprobados participan del sorteo, proponen categorías y nominan. Un DNI único no verifica identidad: conocerlo permite entrar como ese trabajador. Las cuentas administrativas están excluidas del ingreso por DNI.
 4. **Sorteo por rondas.** El organizador pulsa **Sortear a los listos** cuando quiera, sin cerrar inscripciones. Cada ronda forma un círculo nuevo solo con los aprobados que tienen sus tres regalos y aún no tienen amigo secreto: cada persona da y recibe exactamente un regalo y nadie se asigna a sí mismo. Las parejas de rondas anteriores nunca cambian. Quien no tiene sus tres regalos queda en espera y entra en una ronda posterior. Se necesitan al menos dos personas listas por ronda: una sola persona nueva espera a otra, porque incluirla obligaría a cambiar la pareja de alguien. En una ronda de dos personas, cada una sabe quién le regala.
 5. Cada lista de regalos se puede editar hasta que su dueño entra al sorteo; después queda fija porque su amigo secreto la está usando. **Cerrar inscripciones** solo impide crear cuentas nuevas y se puede reabrir en cualquier momento. La aprobación no se puede retirar a quien ya está en el sorteo.
 6. Cada participante consulta únicamente su destinatario, sus regalos y montos en **Mi amigo secreto**. Si aún no tiene uno, la página explica el motivo: aprobación pendiente, regalos incompletos o espera de la próxima ronda. Los participantes no pueden consultar quién les regala. El panel de organización muestra quién está en el sorteo, quién está listo y a quién le faltan regalos, pero no las parejas. El responsable del servidor sí tiene acceso técnico a SQLite.
@@ -52,9 +52,9 @@ Abre la dirección que indique Vite, normalmente http://127.0.0.1:5173/static/. 
 - `db.sqlite3` contiene cuentas, regalos, asignaciones y votos. Está excluido de Git. Conserva copias de respaldo.
 - `SQLITE_PATH` permite usar otro archivo SQLite. Las pruebas de navegador usan archivos temporales independientes y no modifican la base real.
 - Una instalación gestiona un evento. La base debe vivir en un disco persistente, en una sola instancia del servidor. Las transacciones SQLite IMMEDIATE y restricciones únicas protegen el sorteo y los votos frente a escrituras simultáneas.
-- En producción se configura con variables de entorno: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` aleatoria, `DJANGO_ALLOWED_HOSTS` con tu dominio, `DJANGO_TRUST_X_FORWARDED_PROTO=1` solo detrás de un proxy que siempre reescribe esa cabecera, y `DJANGO_STATIC_ROOT` si los estáticos deben quedar en otra carpeta. Un archivo `.env` no se carga automáticamente: lo lee el script de arranque.
+- En producción se configura con variables de entorno: `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` aleatoria, `DJANGO_ALLOWED_HOSTS` con tu dominio, `DJANGO_TRUST_X_FORWARDED_PROTO=1` solo detrás de un proxy que siempre reescribe esa cabecera, `DJANGO_STATIC_ROOT` y `DJANGO_MEDIA_ROOT` si los estáticos o las imágenes subidas deben quedar en otra carpeta. Un archivo `.env` no se carga automáticamente: lo lee el script de arranque.
 - Para acceso público, añade limitación de intentos de inicio de sesión/registro en el servidor de entrada. El alta actual queda pendiente de verificación manual por el organizador.
-- Los enlaces abren la página del producto; la aplicación no descarga sus contenidos. Las tipografías usan Google Fonts y cuentan con alternativas locales si no hay conexión.
+- Las imágenes de regalo se validan al subirlas (JPG, PNG o WebP; máximo 5 MB y 50 megapíxeles), se enderezan según la cámara, se reducen a 1200 px y se guardan como WebP con nombre aleatorio y sin metadatos (los móviles incluyen la ubicación GPS). Se guardan en `MEDIA_ROOT` (`media/` por defecto o `DJANGO_MEDIA_ROOT`); quien conozca la dirección de una imagen puede verla. Al reemplazarla, quitarla o rechazar a la persona se borra el archivo. Los enlaces abren la página del producto; la aplicación no descarga sus contenidos. Las tipografías usan Google Fonts y cuentan con alternativas locales si no hay conexión.
 
 ## Publicación en CloudPanel
 
@@ -65,11 +65,12 @@ En producción en https://angel.ikoodev.com: sitio Python de CloudPanel cuyo Ngi
 | Código (clon de GitHub) | `~/htdocs/angel.ikoodev.com` |
 | Entorno Python | `~/ikoo-venv` |
 | Base SQLite, fuera de la carpeta pública | `~/data/ikoo.sqlite3` |
+| Imágenes de regalos (las sirve Nginx) | `~/htdocs/angel.ikoodev.com/media` |
 | Variables y clave secreta (permiso 600) | `~/.ikoo.env` |
 | Arranque y comandos de Django | `~/bin/ikoo-gunicorn`, `~/bin/ikoo-manage` |
 | Proceso (supervisor) y registro | `angel-ikoo`, `~/logs/ikoo-gunicorn.log` |
 
-El Nginx de CloudPanel sirve `.js`, `.css` e imágenes directamente desde la carpeta del sitio. Por eso `DJANGO_STATIC_ROOT` apunta a `~/htdocs/angel.ikoodev.com/static`.
+El Nginx de CloudPanel sirve `.js`, `.css` e imágenes directamente desde la carpeta del sitio. Por eso `DJANGO_STATIC_ROOT` y `DJANGO_MEDIA_ROOT` apuntan a `static/` y `media/` dentro de ella (ambas fuera de Git). Haz copia de `media/` junto con la base.
 
 Crear la cuenta del organizador (una vez, como root en el VPS):
 
@@ -104,7 +105,7 @@ cd frontend
 npx playwright test
 ```
 
-Playwright levanta un backend temporal en el puerto 8001, crea usuarios de prueba y recorre registro, lista de inscritos, aprobación, regalos con monto, sorteo, nominación como voto, resultados y nuevo inicio de sesión. Guarda capturas del inicio y de **Mis regalos** en `artifacts/` y comprueba que el contenido no desborde a 390 píxeles. La credencial en la configuración pertenece exclusivamente a esa base temporal.
+Playwright levanta un backend temporal en el puerto 8001, con base e imágenes en carpetas temporales, crea usuarios de prueba y recorre registro con nombres, lista de inscritos, aprobación, regalos con monto e imagen, sorteo, nominación como voto, resultados y nuevo inicio de sesión. Guarda capturas del inicio y de **Mis regalos** en `artifacts/` y comprueba que el contenido no desborde a 390 píxeles. La credencial en la configuración pertenece exclusivamente a esa base temporal.
 
 ## Calidad · ub-mode
 
@@ -133,7 +134,7 @@ npm run format:check
 
 ## Trabajadores de prueba
 
-Ejecuta `.venv/bin/python manage.py seed_workers` con inscripciones y nominaciones abiertas. Crea cinco cuentas aprobadas con DNI ficticio `90000001` a `90000005`, nombres de demostración y tres regalos cada una. Los enlaces example.com son ilustrativos. El comando se puede repetir sin duplicar ni sobrescribir regalos editados. Las cuentas normales no piden nombres y aparecen con un identificador «Trabajador NNNN».
+Ejecuta `.venv/bin/python manage.py seed_workers` con inscripciones y nominaciones abiertas, solo en bases de prueba. Crea cinco cuentas aprobadas con DNI ficticio `90000001` a `90000005`, nombres de demostración y tres regalos cada una. Los enlaces example.com son ilustrativos. El comando se puede repetir sin duplicar ni sobrescribir regalos editados. Las cuentas antiguas creadas sin nombre aparecen como «Trabajador NNNN».
 
 ## Selección de nominados
 

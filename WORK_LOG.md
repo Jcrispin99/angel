@@ -54,7 +54,7 @@
 ## Glosario
 
 - Participante: trabajador registrado, pendiente o aprobado por el organizador.
-- Opción de regalo: una de tres sugerencias, con enlace opcional.
+- Opción de regalo: una de tres casillas fijas (1–3), con descripción, enlace, monto e imagen opcionales. Basta una para participar; el sorteo exige las tres.
 - Asignación: relación secreta entre quien regala y quien recibe.
 - Categoría: premio propuesto por un participante y aprobado por el organizador.
 - Nominación: elección definitiva de un compañero por participante y categoría. Cada nominación es un voto.
@@ -96,3 +96,11 @@
 - Proceso `angel-ikoo` en supervisor. Comprobado desde fuera: http→https 301, página/JS/CSS 200, POST con CSRF llega a validación (400) y sin CSRF 403, `.git` y código fuente 404, Chrome sin errores de JavaScript.
 - Base de producción vacía: sin trabajadores de demostración. La cuenta del organizador la crea el responsable con `createsuperuser` para que solo él conozca la contraseña. HSTS sin activar a propósito.
 - No se pudo migrar la base local ni reiniciar el servidor local (8000): el permiso fue denegado. Queda pendiente para el responsable.
+
+## 2026-12-02 · Nombres, rechazo, regalos parciales e imágenes
+
+- Registro con DNI, nombres y apellidos (pruebas rojas primero). Se normalizan los espacios; el nombre completo reemplaza a «Trabajador NNNN» en toda la app. Volver a ingresar sigue pidiendo solo el DNI.
+- Rechazo de inscripciones pendientes: elimina participación, regalos y cuenta, y libera el DNI. Se protege a los aprobados (antes hay que retirar la aprobación), a quienes ya están en el sorteo, a las cuentas administrativas (se conserva el usuario) y a quienes propusieron categorías.
+- Regalos parciales: tres casillas fijas, basta una para guardar y el sorteo sigue exigiendo tres. Las casillas a medio llenar se rechazan indicando cuál. Los regalos se actualizan en su sitio en vez de borrarse y recrearse (necesario para conservar imágenes). Durante el cambio el decorador atómico quedó sobre la función equivocada; se detectó al revisar y se corrigió antes del commit.
+- Imágenes por regalo: validadas una sola vez al entrar (formato, 5 MB, 50 MP), enderezadas, reducidas a 1200 px y recodificadas a WebP sin metadatos ni GPS, con nombre aleatorio. Viajan en el mismo envío multipart que los regalos, así el guardado sigue siendo atómico. Los archivos reemplazados o eliminados se borran tras confirmar la transacción. Permisos explícitos 755/644: una prueba con umask 0 mostró carpetas 777.
+- Calidad: 49 pruebas backend, 22 de interfaz y recorrido Chrome con imágenes aprobados. Cobertura backend 99 %, CRAP máximo 8.3. Mutator: servicios y http 100 %; los 2 supervivientes de frontera en images.py se eliminaron con una prueba de límites inclusivos, reproducidos a mano.
