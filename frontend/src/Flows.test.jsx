@@ -25,9 +25,10 @@ beforeEach(() => {
     me: { participant_id: 1, approved: true },
     gifts: [],
     participants: [
-      { id: 1, name: "Ana" },
-      { id: 2, name: "Luis" },
-      { id: 3, name: "Carla" },
+      { id: 1, name: "Ana", approved: true },
+      { id: 2, name: "Luis", approved: true },
+      { id: 3, name: "Carla", approved: true },
+      { id: 4, name: "Paola", approved: false },
     ],
     roster: [
       {
@@ -76,6 +77,9 @@ it("proposes a category and nominates anyone but oneself, even someone already n
   });
   expect(screen.queryByRole("option", { name: "Ana" })).not.toBeInTheDocument();
   expect(screen.getByRole("option", { name: "Carla" })).toBeVisible();
+  expect(
+    screen.queryByRole("option", { name: "Paola" }),
+  ).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Elige a un compañero"), {
     target: { value: "Luis" },
   });
@@ -251,6 +255,19 @@ it("tells people without a secret friend why they are still waiting", () => {
   expect(screen.getByText(/próximo sorteo/)).toBeVisible();
   rerender(view({ approved: false, participant_id: null }, []));
   expect(screen.getByText("Estás como organizador")).toBeVisible();
+});
+
+it("lists every registered colleague beside the gift form", () => {
+  render(<Gifts state={state} act={act} busy={false} />);
+  const list = screen.getByRole("complementary", { name: /Inscritos/ });
+  expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+  expect(within(list).getByText("4")).toBeVisible();
+  expect(within(list).getByText("(tú)")).toBeVisible();
+  const paola = within(list).getByText("Paola").closest("li");
+  expect(paola).toHaveTextContent("Por confirmar");
+  expect(within(list).getByText("Luis").closest("li")).not.toHaveTextContent(
+    "Por confirmar",
+  );
 });
 
 it("keeps a gift list editable until its owner is drawn, even with registrations closed", () => {

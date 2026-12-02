@@ -117,6 +117,13 @@ class ApiTests(TestCase):
         self.assertEqual(self.post("draw").status_code, 200)
         self.assertEqual(self.pairs(), first_round | {(maria.pk, pedro.pk), (pedro.pk, maria.pk)})
 
+    def test_workers_see_every_registered_colleague_without_private_data(self):
+        self.worker("maria", gifts=0, approved=False)
+        participants = self.client.get("/api/state").json()["participants"]
+        self.assertEqual([(p["name"], p["approved"]) for p in participants],
+                         [("Ana", True), ("Luis", True), ("Carla", True), ("Maria", False)])
+        self.assertTrue(all(set(p) == {"id", "name", "approved"} for p in participants))
+
     def test_gift_list_locks_only_after_its_owner_is_drawn(self):
         self.staff()
         self.post("draw")

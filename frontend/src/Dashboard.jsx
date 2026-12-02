@@ -82,7 +82,10 @@ export function Home({ state, navigate }) {
           <Users />
           <div>
             <span>Compartiendo la ilusión</span>
-            <strong>{participants.length} participantes</strong>
+            <strong>
+              {participants.filter((person) => person.approved).length}{" "}
+              participantes
+            </strong>
           </div>
         </article>
       </div>

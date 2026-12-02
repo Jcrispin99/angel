@@ -68,6 +68,25 @@ test("workers register, receive private assignments and nominate once as their v
   const suffix = Date.now();
   await register(ana, "91000001", "Ana Pérez");
   await register(luis, "91000002", "Luis Torres");
+  await ana.getByRole("button", { name: "Actualizar" }).click();
+  const registered = ana.getByRole("complementary", { name: /Inscritos/ });
+  await expect(registered.getByRole("listitem")).toHaveCount(2);
+  await expect(
+    registered.getByRole("listitem").filter({ hasText: "Trabajador 0002" }),
+  ).toContainText("Por confirmar");
+  await ana.screenshot({
+    path: "../artifacts/gifts-desktop.png",
+    fullPage: true,
+  });
+  await ana.setViewportSize({ width: 390, height: 844 });
+  await registered.scrollIntoViewIfNeeded();
+  await ana.screenshot({ path: "../artifacts/gifts-mobile.png" });
+  expect(
+    await ana.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await ana.setViewportSize({ width: 1440, height: 1000 });
   await login(admin, "organizador", "Organiza!Prueba2026");
   await admin.getByRole("button", { name: "Organizar evento" }).click();
   for (const name of ["Trabajador 0001", "Trabajador 0002"]) {

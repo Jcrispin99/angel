@@ -34,7 +34,7 @@ function Proposal({ act, busy }) {
 function NominateForm({ category, state, act, ask, busy }) {
   const [selected, setSelected] = useState("");
   const candidates = state.participants.filter(
-    (person) => person.id !== state.me.participant_id,
+    (person) => person.approved && person.id !== state.me.participant_id,
   );
   function submit(e) {
     e.preventDefault();

@@ -67,7 +67,7 @@ def state_data(user):
                "participant_id": participant.pk if participant else None},
         "gifts": gift_list(participant) if participant else [],
         "recipient": recipient_data(participant),
-        "participants": [person(p) for p in Participant.objects.filter(approved=True).select_related("user")],
+        "participants": [{**person(p), "approved": p.approved} for p in Participant.objects.select_related("user").order_by("created_at")],
         "categories": [category_data(c, participant, event.voting == "published") for c in categories],
     }
     if user.is_staff:

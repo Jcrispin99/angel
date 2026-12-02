@@ -19,7 +19,7 @@ const state = {
     is_staff: false,
   },
   gifts: [],
-  participants: [{ id: 1, name: "Ana" }],
+  participants: [{ id: 1, name: "Ana", approved: true }],
   categories: [],
   recipient: null,
 };

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Check, Link, Gift } from "lucide-react";
-import { Button, Empty, Field, GiftLinks, PageTitle } from "./shared";
+import { Check, Link, Gift, Users } from "lucide-react";
+import { Badge, Button, Empty, Field, GiftLinks, PageTitle } from "./shared";
 
 function editableGift(gift = {}) {
   return {
@@ -62,6 +62,31 @@ function GiftEditor({ gift, index, update }) {
   );
 }
 
+function Registered({ participants, me }) {
+  return (
+    <aside className="card registered" aria-labelledby="registered-title">
+      <div className="section-heading">
+        <h2 id="registered-title">
+          <Users size={19} /> Inscritos
+        </h2>
+        <Badge>{participants.length}</Badge>
+      </div>
+      <ul>
+        {participants.map((person) => (
+          <li key={person.id}>
+            <span className="avatar small">{person.name.slice(0, 1)}</span>
+            <span className="registered-name">
+              {person.name}
+              {person.id === me.participant_id && <small>(tú)</small>}
+            </span>
+            {!person.approved && <Badge muted>Por confirmar</Badge>}
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
 export default function Gifts({ state, act, busy }) {
   const [gifts, setGifts] = useState(() =>
     Array.from({ length: 3 }, (_, index) => editableGift(state.gifts[index])),
@@ -101,34 +126,39 @@ export default function Gifts({ state, act, busy }) {
           añadir un enlace para que sea más fácil encontrarlo.
         </span>
       </div>
-      {!state.recipient ? (
-        <form onSubmit={save}>
-          <div className="gift-grid">
-            {gifts.map((gift, index) => (
-              <GiftEditor
-                key={index}
-                gift={gift}
-                index={index}
-                update={update}
-              />
-            ))}
-          </div>
-          <div className="save-bar">
-            <p>Podrás editar tu lista hasta que entres al sorteo.</p>
-            <Button disabled={busy} type="submit">
-              <Check size={18} />
-              {busy ? "Guardando…" : "Guardar mis regalos"}
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <section className="card">
-          <p className="small-note">
-            Tu lista quedó fija porque tu amigo secreto ya la está usando.
-          </p>
-          <GiftLinks gifts={state.gifts} />
-        </section>
-      )}
+      <div className="gifts-layout">
+        <div>
+          {!state.recipient ? (
+            <form onSubmit={save}>
+              <div className="gift-grid">
+                {gifts.map((gift, index) => (
+                  <GiftEditor
+                    key={index}
+                    gift={gift}
+                    index={index}
+                    update={update}
+                  />
+                ))}
+              </div>
+              <div className="save-bar">
+                <p>Podrás editar tu lista hasta que entres al sorteo.</p>
+                <Button disabled={busy} type="submit">
+                  <Check size={18} />
+                  {busy ? "Guardando…" : "Guardar mis regalos"}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <section className="card">
+              <p className="small-note">
+                Tu lista quedó fija porque tu amigo secreto ya la está usando.
+              </p>
+              <GiftLinks gifts={state.gifts} />
+            </section>
+          )}
+        </div>
+        <Registered participants={state.participants} me={state.me} />
+      </div>
     </>
   );
 }
