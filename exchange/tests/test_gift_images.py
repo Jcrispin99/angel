@@ -1,4 +1,5 @@
 import json
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -52,6 +53,16 @@ class GiftImageTests(TestCase):
         self.save([{**GIFT, "remove_image": True}, BLANK, BLANK])
         self.assertIsNone(self.gifts()[0]["image"])
         self.assertEqual(self.stored(), [])
+
+    def test_uploaded_files_are_readable_by_the_web_server_but_not_writable_by_others(self):
+        previous = os.umask(0)
+        try:
+            self.save([GIFT, BLANK, BLANK], image_1=image_file())
+        finally:
+            os.umask(previous)
+        folder = Path(MEDIA) / "gifts"
+        self.assertEqual(folder.stat().st_mode & 0o777, 0o755)
+        self.assertEqual(next(folder.iterdir()).stat().st_mode & 0o777, 0o644)
 
     def test_bad_image_changes_nothing_and_an_image_needs_a_named_gift(self):
         self.save([GIFT, BLANK, BLANK], image_1=image_file())
