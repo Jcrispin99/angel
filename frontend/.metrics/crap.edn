@@ -1,13 +1,54 @@
 {:entries [
+  {:name "Content", :namespace "App", :complexity 6, :coverage 60.0, :crap 8.304}
   {:name "SearchSelect", :namespace "SearchSelect", :complexity 8, :coverage 100.0, :crap 8.0}
   {:name "handleNavigation", :namespace "SearchSelect", :complexity 7, :coverage 91.6667, :crap 7.0284}
-  {:name "VoteChoice", :namespace "Nominations", :complexity 7, :coverage 100.0, :crap 7.0}
-  {:name "CategoryCard", :namespace "Nominations", :complexity 6, :coverage 87.5, :crap 6.0703}
+  {:name "CategoryCard", :namespace "Nominations", :complexity 6, :coverage 85.7143, :crap 6.105}
+  {:name "App", :namespace "App", :complexity 6, :coverage 100.0, :crap 6.0}
   {:name "Nominations", :namespace "Nominations", :complexity 5, :coverage 85.7143, :crap 5.0729}
-  {:name "Nominees", :namespace "Nominations", :complexity 5, :coverage 87.5, :crap 5.0488}
-  {:name "NominateForm", :namespace "Nominations", :complexity 4, :coverage 66.6667, :crap 4.5926}
+  {:name "CategoryReview", :namespace "Admin", :complexity 5, :coverage 87.5, :crap 5.0488}
+  {:name "Gifts", :namespace "Gifts", :complexity 5, :coverage 87.5, :crap 5.0488}
+  {:name "Confirmation", :namespace "shared", :complexity 5, :coverage 87.5, :crap 5.0488}
+  {:name "RosterRow", :namespace "Admin", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "editableGift", :namespace "Gifts", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "Shell", :namespace "App", :complexity 3, :coverage 50.0, :crap 4.125}
+  {:name "NominateForm", :namespace "Nominations", :complexity 4, :coverage 83.3333, :crap 4.0741}
+  {:name "Nominees", :namespace "Nominations", :complexity 4, :coverage 83.3333, :crap 4.0741}
+  {:name "request", :namespace "api", :complexity 4, :coverage 83.3333, :crap 4.0741}
+  {:name "RegistrationControls", :namespace "Admin", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "drawStatus", :namespace "Admin", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "Notice", :namespace "App", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "waitingReason", :namespace "Dashboard", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "GiftLinks", :namespace "shared", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "EventSettings", :namespace "Admin", :complexity 3, :coverage 75.0, :crap 3.1406}
+  {:name "VotingControls", :namespace "Admin", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "AppContent", :namespace "App", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "NavItem", :namespace "App", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "AccountForm", :namespace "Auth", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "Step", :namespace "Dashboard", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "Registered", :namespace "Gifts", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "selectedLabel", :namespace "SearchSelect", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "Roster", :namespace "Admin", :complexity 2, :coverage 50.0, :crap 2.5}
+  {:name "Welcome", :namespace "Auth", :complexity 2, :coverage 50.0, :crap 2.5}
+  {:name "Home", :namespace "Dashboard", :complexity 2, :coverage 50.0, :crap 2.5}
   {:name "Proposal", :namespace "Nominations", :complexity 2, :coverage 50.0, :crap 2.5}
+  {:name "voteLabel", :namespace "Nominations", :complexity 2, :coverage 50.0, :crap 2.5}
+  {:name "RegistrationButton", :namespace "Admin", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "drawSummary", :namespace "Admin", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "Auth", :namespace "Auth", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "Recipient", :namespace "Dashboard", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "dateLabel", :namespace "Dashboard", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "MyVote", :namespace "Nominations", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "ChoiceList", :namespace "SearchSelect", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "Badge", :namespace "shared", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "Button", :namespace "shared", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "GiftEditor", :namespace "Gifts", :complexity 1, :coverage 60.0, :crap 1.064}
+  {:name "Admin", :namespace "Admin", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "AdminCredentials", :namespace "Auth", :complexity 1, :coverage 100.0, :crap 1.0}
   {:name "normalized", :namespace "SearchSelect", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "loadSession", :namespace "api", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "Brand", :namespace "shared", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "Empty", :namespace "shared", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "Field", :namespace "shared", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "GiftArt", :namespace "shared", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "PageTitle", :namespace "shared", :complexity 1, :coverage 100.0, :crap 1.0}
 ]}

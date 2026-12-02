@@ -57,8 +57,9 @@
 - Opción de regalo: una de tres sugerencias, con enlace opcional.
 - Asignación: relación secreta entre quien regala y quien recibe.
 - Categoría: premio propuesto por un participante y aprobado por el organizador.
-- Nominación: candidato dentro de una categoría.
-- Voto: elección definitiva de un candidato por participante y categoría.
+- Nominación: elección definitiva de un compañero por participante y categoría. Cada nominación es un voto.
+- Ronda de sorteo: círculo nuevo entre los aprobados con tres regalos que aún no tienen amigo secreto.
+- En espera: aprobado sin amigo secreto, porque le faltan regalos o porque es la única persona lista.
 
 ## Acceso por DNI y datos de prueba · actualización solicitada
 
@@ -76,3 +77,13 @@
 - Se ejecutó mutator para el componente, pero su entorno de archivos enlazados no pudo cargar test-setup.js en Vitest; no se contabilizan mutantes como aprobados. Las pruebas normales sí completan y la compilación es correcta.
 - Reiniciado el servidor local para cargar también los cambios de acceso por DNI. Los cinco trabajadores de prueba ya están cargados.
 - Crapper final del selector: máximo 8.0. Dryer se invocó pero no descubrió fuentes en esta ejecución; no se declara superada esa comprobación para el selector. Revisión manual sin bloques duplicados añadidos.
+
+## 2026-12-02 · Sorteo por rondas, nominación como voto, monto e inscritos
+
+- Diagnóstico de «cerré inscripciones y no veo a mi amigo secreto»: el evento estaba cerrado pero sin sorteo (0 asignaciones). Cerrar y sortear eran dos pasos, y el sorteo exigía tres regalos a todos los aprobados; la cuenta del organizador, también participante, tenía 0, así que el sorteo habría fallado de todas formas.
+- Copia de la base real en la carpeta temporal de la sesión antes de cualquier cambio.
+- Rediseño del sorteo por rondas (pruebas rojas primero). Cada ronda forma un círculo nuevo entre los listos y no toca las parejas anteriores. Una sola persona nueva no puede entrar sin modificar a alguien (todos ya dan y reciben), así que espera a otra. Se eliminó el estado «sorteado»: cerrar inscripciones solo impide cuentas nuevas. La lista de regalos se fija por persona al entrar al sorteo y la aprobación se desacopla del cierre.
+- Nominación como voto (pruebas rojas primero): la nominación guarda quién nomina y a quién, con restricción única por categoría y sin autonominación en la base. Se eliminaron Vote, /api/vote y la fase «votación abierta». La migración descarta las nominaciones anteriores, que no registraban quién nominó (eran 3 de prueba), y se probó sobre una copia de la base real.
+- Monto opcional por regalo, validado en la API (no negativo, dos decimales) y visible para quien regala.
+- Lista de inscritos a la derecha de Mis regalos. La API expone solo id, nombre y aprobación, nunca el DNI. Capturas de escritorio y 390 px revisadas.
+- Calidad: 35 pruebas backend, 18 de interfaz y recorrido Chrome aprobados. Cobertura backend 99 % y frontend 92 %. CRAP máximo 8.3, sin duplicados ≥ 0.8. Mutator: dominio y servicios 100 %. En presentación el informe listó 6 supervivientes; reproducidos a mano, 4 morían con las pruebas existentes y 2 eran huecos reales (visibilidad de categorías pendientes y nombre del organizador), cubiertos con pruebas nuevas.

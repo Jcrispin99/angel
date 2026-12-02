@@ -25,17 +25,17 @@ La cuenta del organizador administra el evento; los trabajadores se registran de
 ## Flujo de uso
 
 1. El organizador configura nombre del evento, fecha de intercambio y presupuesto en soles (valor inicial editable: S/ 50).
-2. Los trabajadores crean una cuenta solo con su DNI, y guardan sus tres alternativas de regalo. Cada una admite una descripción y un enlace HTTP/HTTPS opcionales.
-3. El organizador verifica cada cuenta y aprueba una por trabajador. Solo los aprobados participan del sorteo, proponen categorías, nominan y votan. Un DNI único no verifica identidad: conocerlo permite entrar como ese trabajador. Las cuentas administrativas están excluidas del ingreso por DNI.
-4. Antes del sorteo, todos los aprobados deben tener tres regalos. Se cierran inscripciones y se ejecuta el sorteo. Es definitivo: cada persona da y recibe exactamente un regalo; nadie se asigna a sí mismo. Funciona con cantidades pares e impares, desde dos personas.
-5. Cada participante consulta únicamente su destinatario y sus regalos en **Mi amigo secreto**. Los participantes no pueden consultar quién les regala. El panel de organización tampoco muestra la lista de asignaciones. El responsable del servidor sí tiene acceso técnico a SQLite.
-6. Los participantes proponen categorías; el organizador las aprueba y después se nominan compañeros. Al abrir la votación, las categorías, las nominaciones y la aprobación de participantes quedan bloqueadas.
-7. Cada trabajador puede votar una vez por categoría, sin votar por sí mismo. Reintentar el mismo voto no lo duplica; intentar cambiarlo se rechaza. Los votos individuales no se publican.
-8. El organizador publica los resultados: se cierran los votos y aparecen los conteos y ganadores. Los empates comparten el premio; una categoría sin votos no tiene ganador.
+2. Los trabajadores crean una cuenta solo con su DNI y guardan sus tres alternativas de regalo. Cada una admite una descripción, un enlace HTTP/HTTPS y un monto en soles, todos opcionales. A la derecha de **Mis regalos** cada trabajador ve la lista de inscritos (solo nombres; los pendientes aparecen como «Por confirmar»).
+3. El organizador verifica cada cuenta y aprueba una por trabajador. Solo los aprobados participan del sorteo, proponen categorías y nominan. Un DNI único no verifica identidad: conocerlo permite entrar como ese trabajador. Las cuentas administrativas están excluidas del ingreso por DNI.
+4. **Sorteo por rondas.** El organizador pulsa **Sortear a los listos** cuando quiera, sin cerrar inscripciones. Cada ronda forma un círculo nuevo solo con los aprobados que tienen sus tres regalos y aún no tienen amigo secreto: cada persona da y recibe exactamente un regalo y nadie se asigna a sí mismo. Las parejas de rondas anteriores nunca cambian. Quien no tiene sus tres regalos queda en espera y entra en una ronda posterior. Se necesitan al menos dos personas listas por ronda: una sola persona nueva espera a otra, porque incluirla obligaría a cambiar la pareja de alguien. En una ronda de dos personas, cada una sabe quién le regala.
+5. Cada lista de regalos se puede editar hasta que su dueño entra al sorteo; después queda fija porque su amigo secreto la está usando. **Cerrar inscripciones** solo impide crear cuentas nuevas y se puede reabrir en cualquier momento. La aprobación no se puede retirar a quien ya está en el sorteo.
+6. Cada participante consulta únicamente su destinatario, sus regalos y montos en **Mi amigo secreto**. Si aún no tiene uno, la página explica el motivo: aprobación pendiente, regalos incompletos o espera de la próxima ronda. Los participantes no pueden consultar quién les regala. El panel de organización muestra quién está en el sorteo, quién está listo y a quién le faltan regalos, pero no las parejas. El responsable del servidor sí tiene acceso técnico a SQLite.
+7. Los participantes proponen categorías y el organizador las aprueba. **Nominar es votar**: cada persona elige a un solo compañero por categoría (nunca a sí misma), y cada elección suma un voto a esa persona. Se puede elegir a alguien ya nominado. La elección es definitiva: repetirla no la duplica y cambiarla se rechaza. Los conteos no se muestran hasta publicar; el organizador ve cuántos votos lleva cada categoría, sin desglose.
+8. El organizador publica los resultados: se cierran las nominaciones y aparecen los conteos y ganadores. Los empates comparten el premio; una categoría sin votos no tiene ganador. Retirar la aprobación de alguien antes de publicar elimina los votos que emitió y recibió.
 
 Usa **Actualizar** para consultar cambios de otros participantes. La compra, envío y entrega del regalo se coordinan fuera de la aplicación. No se envían correos ni mensajes automáticos.
 
-Solo se reabren inscripciones antes de realizar el sorteo. Una vez sorteado, no se admiten bajas ni cambios en la lista. Para restablecer una contraseña, el organizador puede usar `/admin/`.
+Las asignaciones son definitivas: no se admiten bajas de personas ya sorteadas. Para restablecer una contraseña, el organizador puede usar `/admin/`.
 
 ## Desarrollo del frontend
 
@@ -71,7 +71,7 @@ cd frontend
 npx playwright test
 ```
 
-Playwright levanta un backend temporal en el puerto 8001, crea usuarios de prueba y recorre registro, aprobación, regalos, sorteo, nominaciones, voto, resultados y nuevo inicio de sesión. Guarda capturas en `artifacts/` y comprueba que el contenido no desborde a 390 píxeles. La credencial en la configuración pertenece exclusivamente a esa base temporal.
+Playwright levanta un backend temporal en el puerto 8001, crea usuarios de prueba y recorre registro, lista de inscritos, aprobación, regalos con monto, sorteo, nominación como voto, resultados y nuevo inicio de sesión. Guarda capturas del inicio y de **Mis regalos** en `artifacts/` y comprueba que el contenido no desborde a 390 píxeles. La credencial en la configuración pertenece exclusivamente a esa base temporal.
 
 ## Calidad · ub-mode
 
