@@ -1,12 +1,13 @@
 {:entries [
-  {:name "Content", :namespace "App", :complexity 6, :coverage 60.0, :crap 8.304}
-  {:name "App", :namespace "App", :complexity 6, :coverage 100.0, :crap 6.0}
-  {:name "Shell", :namespace "App", :complexity 3, :coverage 50.0, :crap 4.125}
-  {:name "Notice", :namespace "App", :complexity 4, :coverage 100.0, :crap 4.0}
-  {:name "AppContent", :namespace "App", :complexity 3, :coverage 100.0, :crap 3.0}
-  {:name "NavItem", :namespace "App", :complexity 3, :coverage 100.0, :crap 3.0}
-  {:name "AccountForm", :namespace "Auth", :complexity 3, :coverage 100.0, :crap 3.0}
-  {:name "Welcome", :namespace "Auth", :complexity 2, :coverage 50.0, :crap 2.5}
-  {:name "Auth", :namespace "Auth", :complexity 2, :coverage 100.0, :crap 2.0}
-  {:name "AdminCredentials", :namespace "Auth", :complexity 1, :coverage 100.0, :crap 1.0}
+  {:name "SearchSelect", :namespace "SearchSelect", :complexity 8, :coverage 100.0, :crap 8.0}
+  {:name "handleNavigation", :namespace "SearchSelect", :complexity 7, :coverage 91.6667, :crap 7.0284}
+  {:name "VoteChoice", :namespace "Nominations", :complexity 7, :coverage 100.0, :crap 7.0}
+  {:name "CategoryCard", :namespace "Nominations", :complexity 6, :coverage 87.5, :crap 6.0703}
+  {:name "Nominations", :namespace "Nominations", :complexity 5, :coverage 85.7143, :crap 5.0729}
+  {:name "Nominees", :namespace "Nominations", :complexity 5, :coverage 87.5, :crap 5.0488}
+  {:name "NominateForm", :namespace "Nominations", :complexity 4, :coverage 66.6667, :crap 4.5926}
+  {:name "selectedLabel", :namespace "SearchSelect", :complexity 3, :coverage 100.0, :crap 3.0}
+  {:name "Proposal", :namespace "Nominations", :complexity 2, :coverage 50.0, :crap 2.5}
+  {:name "ChoiceList", :namespace "SearchSelect", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "normalized", :namespace "SearchSelect", :complexity 1, :coverage 100.0, :crap 1.0}
 ]}

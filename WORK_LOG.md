@@ -67,3 +67,12 @@
 - Seeder repetible: cinco trabajadores ficticios aprobados (90000001–90000005) y quince regalos, sin sobrescribir cambios existentes. Probados conflictos con cuentas reales/administrativas y ejecución repetida.
 - Copia SQLite previa en carpeta temporal; aplicada migración de correo opcional, reabiertas inscripciones cerradas antes del sorteo y ejecutado el seeder solicitado.
 - Mutator: 17/17 mutantes eliminados en vistas y seeder. Revisiones crapper bajo 10 y dryer sin duplicados.
+
+## 2026-12-02 · Selector con búsqueda
+
+- Pruebas rojas antes de crear SearchSelect. Componente reutilizable con búsqueda sin distinción de tildes/mayúsculas, selección explícita, limpieza, lista vacía, navegación por teclado y atributos ARIA.
+- Reemplazado el único selector de la interfaz de participantes (nominaciones). Revisados los demás componentes: no hay otros desplegables de selección en esta interfaz. La administración nativa de Django es independiente.
+- Adaptadas pruebas de nominación y recorrido completo para escribir y seleccionar en el buscador. 14 pruebas de interfaz y recorrido Chrome aprobados.
+- Se ejecutó mutator para el componente, pero su entorno de archivos enlazados no pudo cargar test-setup.js en Vitest; no se contabilizan mutantes como aprobados. Las pruebas normales sí completan y la compilación es correcta.
+- Reiniciado el servidor local para cargar también los cambios de acceso por DNI. Los cinco trabajadores de prueba ya están cargados.
+- Crapper final del selector: máximo 8.0. Dryer se invocó pero no descubrió fuentes en esta ejecución; no se declara superada esa comprobación para el selector. Revisión manual sin bloques duplicados añadidos.

@@ -92,9 +92,10 @@ test("workers register, receive private assignments, nominate and vote once", as
     .click();
   await expect(admin.locator(".review-row")).toContainText("Aprobada");
   await ana.getByRole("button", { name: "Actualizar" }).click();
+  await ana.getByLabel("Nominar a un compañero").fill("0002");
   await ana
-    .getByLabel("Nominar a un compañero")
-    .selectOption({ label: "Trabajador 0002" });
+    .getByRole("option", { name: "Trabajador 0002", exact: true })
+    .click();
   await ana.getByRole("button", { name: "Nominar", exact: true }).click();
   await expect(ana.locator(".nominees")).toContainText("Trabajador 0002");
   await confirm(admin, "Cerrar inscripciones");

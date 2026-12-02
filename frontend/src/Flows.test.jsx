@@ -72,8 +72,9 @@ it("proposes a category and nominates only people not already nominated", async 
     screen.queryByRole("option", { name: "Luis" }),
   ).not.toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Nominar a un compañero"), {
-    target: { value: "3" },
+    target: { value: "Carla" },
   });
+  fireEvent.click(screen.getByRole("option", { name: "Carla" }));
   fireEvent.click(screen.getByRole("button", { name: "Nominar", exact: true }));
   await waitFor(() =>
     expect(screen.getByLabelText("Nominar a un compañero")).toHaveValue(""),

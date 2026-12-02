@@ -1,3 +1,4 @@
+import SearchSelect from "./SearchSelect";
 import { useState } from "react";
 import { Plus, Trophy, Check, Vote } from "lucide-react";
 import { Badge, Button, Empty, Field, PageTitle } from "./shared";
@@ -37,6 +38,7 @@ function NominateForm({ category, participants, act, busy }) {
   );
   async function submit(e) {
     e.preventDefault();
+    if (!selected) return;
     if (
       await act(
         "nominate",
@@ -48,21 +50,16 @@ function NominateForm({ category, participants, act, busy }) {
   }
   return (
     <form onSubmit={submit} className="nominate-form">
-      <label className="field">
-        <span>Nominar a un compañero</span>
-        <select
-          value={selected}
-          onChange={(e) => setSelected(e.target.value)}
-          required
-        >
-          <option value="">Selecciona una persona</option>
-          {candidates.map((person) => (
-            <option key={person.id} value={person.id}>
-              {person.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <SearchSelect
+        label="Nominar a un compañero"
+        options={candidates.map((person) => ({
+          value: String(person.id),
+          label: person.name,
+        }))}
+        value={selected}
+        onChange={setSelected}
+        disabled={busy}
+      />
       <Button secondary disabled={busy || !selected} type="submit">
         Nominar
       </Button>

@@ -101,3 +101,7 @@ npm run format:check
 ## Trabajadores de prueba
 
 Ejecuta `.venv/bin/python manage.py seed_workers` con inscripciones y nominaciones abiertas. Crea cinco cuentas aprobadas con DNI ficticio `90000001` a `90000005`, nombres de demostración y tres regalos cada una. Los enlaces example.com son ilustrativos. El comando se puede repetir sin duplicar ni sobrescribir regalos editados. Las cuentas normales no piden nombres y aparecen con un identificador «Trabajador NNNN».
+
+## Selección de nominados
+
+El selector de compañeros permite escribir para filtrar (ignorando tildes y mayúsculas), seleccionar con clic o flechas/Enter y limpiar la selección. El componente reutilizable está en `frontend/src/SearchSelect.jsx`. Es necesario seleccionar una opción; escribir texto sin seleccionarla no nomina a nadie.
