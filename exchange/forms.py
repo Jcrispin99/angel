@@ -55,10 +55,6 @@ class NominationForm(forms.Form):
     participant_id = forms.IntegerField(min_value=1)
 
 
-class VoteForm(forms.Form):
-    nomination_id = forms.IntegerField(min_value=1)
-
-
 class EventSettingsForm(forms.Form):
     name = forms.CharField(label="Nombre", max_length=100)
     exchange_date = forms.DateField(label="Fecha", required=False)

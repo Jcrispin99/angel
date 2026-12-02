@@ -31,27 +31,30 @@ function Proposal({ act, busy }) {
   );
 }
 
-function NominateForm({ category, participants, act, busy }) {
+function NominateForm({ category, state, act, ask, busy }) {
   const [selected, setSelected] = useState("");
-  const candidates = participants.filter(
-    (person) => !category.nominees.some((nominee) => nominee.id === person.id),
+  const candidates = state.participants.filter(
+    (person) => person.id !== state.me.participant_id,
   );
-  async function submit(e) {
+  function submit(e) {
     e.preventDefault();
-    if (!selected) return;
-    if (
-      await act(
-        "nominate",
-        { category_id: category.id, participant_id: Number(selected) },
-        "Nominación guardada.",
-      )
-    )
-      setSelected("");
+    const person = candidates.find(({ id }) => String(id) === selected);
+    if (!person) return;
+    ask({
+      title: `¿Nominar a ${person.name}?`,
+      message: `Tu nominación en “${category.title}” cuenta como tu voto y es definitiva. Solo eliges a una persona por categoría.`,
+      action: () =>
+        act(
+          "nominate",
+          { category_id: category.id, participant_id: person.id },
+          "Tu voto quedó registrado. ¡Gracias por participar!",
+        ),
+    });
   }
   return (
     <form onSubmit={submit} className="nominate-form">
       <SearchSelect
-        label="Nominar a un compañero"
+        label="Elige a un compañero"
         options={candidates.map((person) => ({
           value: String(person.id),
           label: person.name,
@@ -67,79 +70,43 @@ function NominateForm({ category, participants, act, busy }) {
   );
 }
 
-function VoteChoice({ nominee, category, me, ask, act, busy }) {
-  const chosen = category.my_vote === nominee.nomination_id;
-  function choose() {
-    ask({
-      title: `¿Votar por ${nominee.name}?`,
-      message: `Tu voto para “${category.title}” es definitivo. Solo puedes votar una vez en esta categoría.`,
-      action: () =>
-        act(
-          "vote",
-          { nomination_id: nominee.nomination_id },
-          "Tu voto quedó registrado. ¡Gracias por participar!",
-        ),
-    });
-  }
-  return (
-    <button
-      className={`vote-choice ${chosen ? "chosen" : ""}`}
-      disabled={
-        busy ||
-        Boolean(category.my_vote) ||
-        nominee.id === me.participant_id ||
-        !me.approved
-      }
-      onClick={choose}
-    >
-      <span className="avatar small">{nominee.name.slice(0, 1)}</span>
-      <span>
-        {nominee.name}
-        {nominee.id === me.participant_id && <small>Ese eres tú</small>}
-      </span>
-      {chosen ? <Check size={19} /> : <span className="radio-circle" />}
-    </button>
-  );
+function voteLabel(votes) {
+  return `${votes} ${votes === 1 ? "voto" : "votos"}`;
 }
 
-function Nominees({ category, state, ask, act, busy }) {
+function Nominees({ category, state }) {
   if (!category.nominees.length)
     return (
       <p className="small-note">
         Aún no hay nominados. ¡Dale la primera sorpresa a alguien!
       </p>
     );
-  if (state.event.voting === "open")
-    return (
-      <div className="nominees">
-        {category.nominees.map((n) => (
-          <VoteChoice
-            key={n.id}
-            nominee={n}
-            category={category}
-            me={state.me}
-            ask={ask}
-            act={act}
-            busy={busy}
-          />
-        ))}
-      </div>
-    );
+  const published = state.event.voting === "published";
   return (
     <div className="nominees">
       {category.nominees.map((n) => (
         <div className="nominee-row" key={n.id}>
           <span className="avatar small">{n.name.slice(0, 1)}</span>
           <span>{n.name}</span>
-          {state.event.voting === "published" && (
+          {published && (
             <strong>
-              {n.votes} votos{" "}
+              {voteLabel(n.votes)}{" "}
               {category.winners.includes(n.id) && <Trophy size={16} />}
             </strong>
           )}
         </div>
       ))}
     </div>
+  );
+}
+
+function MyVote({ category }) {
+  const chosen = category.nominees.find(({ id }) => id === category.my_vote);
+  if (!chosen) return null;
+  return (
+    <p className="vote-note">
+      <Check size={15} /> Tu voto: {chosen.name}
+    </p>
   );
 }
 
@@ -155,25 +122,17 @@ function CategoryCard({ category, state, act, ask, busy }) {
         </Badge>
       </div>
       <h2>{category.title}</h2>
-      <Nominees
-        category={category}
-        state={state}
-        ask={ask}
-        act={act}
-        busy={busy}
-      />
-      {category.my_vote && (
-        <p className="vote-note">
-          <Check size={15} /> Ya registraste tu voto
-        </p>
-      )}
+      <Nominees category={category} state={state} />
+      <MyVote category={category} />
       {state.event.voting === "nominations" &&
         category.approved &&
-        state.me.approved && (
+        state.me.approved &&
+        !category.my_vote && (
           <NominateForm
             category={category}
-            participants={state.participants}
+            state={state}
             act={act}
+            ask={ask}
             busy={busy}
           />
         )}
@@ -183,13 +142,11 @@ function CategoryCard({ category, state, act, ask, busy }) {
 
 const TITLES = {
   nominations: "Todos tenemos algo especial.",
-  open: "Es momento de elegir.",
   published: "¡Un aplauso para el equipo!",
 };
 const DESCRIPTIONS = {
   nominations:
-    "Propón premios y nomina a tus compañeros. Que no falte nadie por celebrar.",
-  open: "Un voto por categoría. Elige con cariño: tu voto es privado y definitivo.",
+    "Propón premios y elige a un compañero por categoría. Tu nominación cuenta como tu voto: uno por persona, privado y definitivo.",
   published:
     "Estos son los resultados. En caso de empate, compartimos el reconocimiento.",
 };

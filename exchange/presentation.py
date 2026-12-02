@@ -1,5 +1,6 @@
+from collections import Counter
 from django.db.models import Count, Exists, OuterRef, Q
-from .models import Assignment, Category, Event, Participant, Vote
+from .models import Assignment, Category, Event, Participant
 
 
 def gift_list(participant):
@@ -15,10 +16,10 @@ def event_data(event):
             "registration": event.registration, "voting": event.voting}
 
 
-def nominee_data(nomination, published):
-    data = {**person(nomination.participant), "nomination_id": nomination.pk}
+def nominee_data(participant, votes, published):
+    data = person(participant)
     if published:
-        data["votes"] = nomination.total_votes
+        data["votes"] = votes
     return data
 
 
@@ -28,11 +29,12 @@ def winners(nominees):
 
 
 def category_data(category, participant, published):
-    nominees = category.nominations.select_related("participant__user").annotate(total_votes=Count("votes"))
-    items = [nominee_data(nomination, published) for nomination in nominees]
-    my_vote = Vote.objects.filter(category=category, voter=participant).values_list("nomination_id", flat=True).first()
+    votes = Counter(category.nominations.values_list("nominee_id", flat=True))
+    nominees = Participant.objects.filter(pk__in=votes).select_related("user").order_by("pk")
+    items = sorted((nominee_data(p, votes[p.pk], published) for p in nominees), key=lambda item: -item.get("votes", 0))
+    my_vote = category.nominations.filter(nominator=participant).values_list("nominee_id", flat=True).first()
     data = {"id": category.pk, "title": category.title, "approved": category.approved,
-            "nominees": items, "my_vote": my_vote}
+            "nominees": items, "my_vote": my_vote, "votes": votes.total()}
     if published:
         data["winners"] = winners(items)
     return data

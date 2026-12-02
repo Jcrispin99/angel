@@ -97,12 +97,6 @@ def nominate(request, data):
     return ok()
 
 
-@endpoint()
-def vote(request, data):
-    services.vote(request.user, forms.validated(forms.VoteForm, data))
-    return ok()
-
-
 @endpoint(staff=True)
 def event(request, data):
     services.change_event(forms.validated(forms.EventActionForm, data)["action"])

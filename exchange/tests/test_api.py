@@ -1,7 +1,7 @@
 import json
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
-from exchange.models import Assignment, Category, Event, Gift, Nomination, Participant, Vote
+from exchange.models import Assignment, Category, Event, Gift, Nomination, Participant
 
 User = get_user_model()
 PASSWORD = "Nieve!Feliz2026"
@@ -156,60 +156,75 @@ class ApiTests(TestCase):
         self.event.save()
         self.assertEqual(self.post("register", {"username": "new", "name": "New", "email": "new@example.com", "password": PASSWORD, "password_confirm": PASSWORD}).status_code, 400)
 
-    def test_propose_approve_and_nominate(self):
+    def test_propose_approve_and_nominate_once_per_category(self):
         response = self.post("categories", {"title": "El más galán"})
         self.assertEqual(response.status_code, 201)
         self.assertTrue(response.json()['ok'])
         category = Category.objects.get()
         self.assertFalse(category.approved)
-        self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": self.people[1].participant.pk}).status_code, 400)
+        luis, carla = self.people[1].participant.pk, self.people[2].participant.pk
+        self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": luis}).status_code, 400)
         self.staff()
         self.assertEqual(self.post("approve-category", {"id": category.pk, "approved": True}).status_code, 200)
         self.client.force_login(self.people[0])
-        data = {"category_id": category.pk, "participant_id": self.people[1].participant.pk}
+        own = self.people[0].participant.pk
+        self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": own}).status_code, 400)
+        data = {"category_id": category.pk, "participant_id": luis}
         self.assertEqual(self.post("nominate", data).status_code, 200)
         self.assertEqual(self.post("nominate", data).status_code, 200)
-        self.assertEqual(Nomination.objects.count(), 1)
+        response = self.post("nominate", {"category_id": category.pk, "participant_id": carla})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("definitiv", response.json()["error"])
+        self.assertEqual(list(Nomination.objects.values_list("nominator_id", "nominee_id")), [(own, luis)])
         self.assertEqual(self.post("categories", {"title": "EL MÁS GALÁN"}).status_code, 400)
 
-    def test_one_vote_per_category_self_vote_denied_and_results_hidden(self):
+    def nominate_as(self, user, category, nominee):
+        self.client.force_login(user)
+        return self.post("nominate", {"category_id": category.pk, "participant_id": nominee.participant.pk})
+
+    def test_each_nomination_counts_one_vote_and_counts_stay_hidden_until_published(self):
         category = self.category()
-        own = Nomination.objects.create(category=category, participant=self.people[0].participant)
-        other = Nomination.objects.create(category=category, participant=self.people[1].participant)
-        self.assertEqual(self.post("vote", {"nomination_id": other.pk}).status_code, 400)
-        self.event.voting = "open"
-        self.event.save()
-        self.assertEqual(self.post("vote", {"nomination_id": own.pk}).status_code, 400)
-        self.assertEqual(self.post("vote", {"nomination_id": other.pk}).status_code, 200)
-        self.assertEqual(self.post("vote", {"nomination_id": other.pk}).status_code, 200)
-        self.assertEqual(Vote.objects.count(), 1)
-        third = Nomination.objects.create(category=category, participant=self.people[2].participant)
-        self.assertEqual(self.post("vote", {"nomination_id": third.pk}).status_code, 400)
-        state = self.client.get("/api/state").json()
-        self.assertNotIn("votes", state["categories"][0]["nominees"][0])
+        ana, luis, carla = self.people
+        for voter, nominee in ((ana, luis), (carla, luis), (luis, carla)):
+            self.assertEqual(self.nominate_as(voter, category, nominee).status_code, 200)
+        self.client.force_login(ana)
+        live = self.client.get("/api/state").json()["categories"][0]
+        self.assertEqual(live["my_vote"], luis.participant.pk)
+        self.assertEqual(live["votes"], 3)
+        self.assertEqual({n["id"] for n in live["nominees"]}, {luis.participant.pk, carla.participant.pk})
+        self.assertTrue(all("votes" not in n for n in live["nominees"]))
+        self.assertNotIn("winners", live)
         self.staff()
         self.assertEqual(self.post("event", {"action": "publish-results"}).status_code, 200)
-        self.client.force_login(self.people[0])
+        self.client.force_login(ana)
         results = self.client.get("/api/state").json()["categories"][0]
-        self.assertEqual(results["winners"], [self.people[1].participant.pk])
-        self.assertEqual(self.post("vote", {"nomination_id": third.pk}).status_code, 400)
+        self.assertEqual([(n["id"], n["votes"]) for n in results["nominees"]], [(luis.participant.pk, 2), (carla.participant.pk, 1)])
+        self.assertEqual(results["winners"], [luis.participant.pk])
+        self.assertEqual(self.nominate_as(self.admin, category, carla).status_code, 403)
+        self.client.force_login(ana)
+        self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": carla.participant.pk}).status_code, 400)
 
-    def test_pending_people_cannot_nominate_or_vote(self):
+    def test_pending_people_cannot_propose_or_nominate(self):
+        category = self.category()
         participant = self.people[0].participant
         participant.approved = False
         participant.save()
         self.assertEqual(self.post("categories", {"title": "Categoría"}).status_code, 403)
-        self.assertEqual(self.post("vote", {"nomination_id": 1}).status_code, 403)
+        self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": self.people[1].participant.pk}).status_code, 403)
+        self.client.force_login(self.people[1])
+        self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": participant.pk}).status_code, 400)
 
-    def test_open_voting_freezes_nominations_and_validates_candidates(self):
+    def test_publishing_needs_an_approved_category_and_freezes_nominations(self):
         self.staff()
-        self.assertEqual(self.post("event", {"action": "open-voting"}).status_code, 400)
+        self.assertEqual(self.post("event", {"action": "publish-results"}).status_code, 400)
         category = self.category()
+        self.assertEqual(self.post("event", {"action": "publish-results"}).status_code, 200)
+        self.assertEqual(self.post("event", {"action": "publish-results"}).status_code, 400)
         self.assertEqual(self.post("event", {"action": "open-voting"}).status_code, 400)
-        Nomination.objects.create(category=category, participant=self.people[1].participant)
-        self.assertEqual(self.post("event", {"action": "open-voting"}).status_code, 200)
         self.assertEqual(self.post("approve-category", {"id": category.pk, "approved": False}).status_code, 400)
+        self.assertEqual(self.post("approve-participant", {"id": self.people[0].participant.pk, "approved": False}).status_code, 400)
         self.client.force_login(self.people[0])
+        self.assertEqual(self.post("categories", {"title": "Tarde"}).status_code, 400)
         self.assertEqual(self.post("nominate", {"category_id": category.pk, "participant_id": self.people[2].participant.pk}).status_code, 400)
 
     def test_bad_json_and_unknown_objects_return_controlled_errors(self):
@@ -230,17 +245,19 @@ class ApiTests(TestCase):
         a, b = [user.participant.pk for user in self.people[:2]]
         self.assertEqual(pairs, {(a, b), (b, a)})
 
-    def test_unapproving_removes_nominations_but_reapproval_preserves_them(self):
+    def test_unapproving_removes_nominations_made_and_received_but_reapproval_preserves_them(self):
         category = self.category()
-        participant = self.people[0].participant
-        Nomination.objects.create(category=category, participant=participant)
+        ana, luis, carla = (user.participant for user in self.people)
+        Nomination.objects.create(category=category, nominator=ana, nominee=luis)
+        Nomination.objects.create(category=category, nominator=luis, nominee=ana)
+        Nomination.objects.create(category=category, nominator=carla, nominee=luis)
         self.staff()
-        self.post("approve-participant", {"id": participant.pk, "approved": True})
-        self.assertEqual(Nomination.objects.count(), 1)
-        self.post("approve-participant", {"id": participant.pk, "approved": False})
-        self.assertFalse(Nomination.objects.exists())
-        participant.refresh_from_db()
-        self.assertFalse(participant.approved)
+        self.post("approve-participant", {"id": ana.pk, "approved": True})
+        self.assertEqual(Nomination.objects.count(), 3)
+        self.post("approve-participant", {"id": ana.pk, "approved": False})
+        self.assertEqual(list(Nomination.objects.values_list("nominator_id", "nominee_id")), [(carla.pk, luis.pk)])
+        ana.refresh_from_db()
+        self.assertFalse(ana.approved)
 
     def test_admin_state_settings_and_reopening_registration(self):
         self.staff()
@@ -258,14 +275,13 @@ class ApiTests(TestCase):
 
     def test_results_include_tied_winners_but_not_zero_vote_winners(self):
         category = self.category()
-        first = Nomination.objects.create(category=category, participant=self.people[1].participant)
-        second = Nomination.objects.create(category=category, participant=self.people[2].participant)
+        ana, luis, carla = (user.participant for user in self.people)
         self.event.voting = "published"
         self.event.save()
         self.assertEqual(self.client.get("/api/state").json()["categories"][0]["winners"], [])
-        Vote.objects.create(category=category, voter=self.people[0].participant, nomination=first)
-        Vote.objects.create(category=category, voter=self.people[1].participant, nomination=second)
-        self.assertCountEqual(self.client.get("/api/state").json()["categories"][0]["winners"], [first.participant_id, second.participant_id])
+        Nomination.objects.create(category=category, nominator=ana, nominee=luis)
+        Nomination.objects.create(category=category, nominator=luis, nominee=carla)
+        self.assertCountEqual(self.client.get("/api/state").json()["categories"][0]["winners"], [luis.pk, carla.pk])
 
     def test_non_http_gift_link_and_non_string_action_rejected(self):
         bad_gifts = [{**gift, "url": "ftp://example.com/file"} for gift in GIFTS]

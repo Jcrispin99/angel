@@ -23,7 +23,7 @@ class Event(models.Model):
     exchange_date = models.DateField(null=True, blank=True)
     budget = models.DecimalField(max_digits=8, decimal_places=2, default=50)
     registration = models.CharField(max_length=12, default="open", choices=[("open", "Abierta"), ("closed", "Cerrada")])
-    voting = models.CharField(max_length=12, default="nominations", choices=[("nominations", "Nominaciones"), ("open", "Votación"), ("published", "Resultados")])
+    voting = models.CharField(max_length=12, default="nominations", choices=[("nominations", "Nominaciones"), ("published", "Resultados")])
 
 
 class Participant(models.Model):
@@ -74,17 +74,13 @@ class Category(models.Model):
 
 
 class Nomination(models.Model):
+    """One person's single, final pick in a category. Each pick counts as one vote."""
     category = models.ForeignKey(Category, on_delete=models.CASCADE, related_name="nominations")
-    participant = models.ForeignKey(Participant, on_delete=models.PROTECT)
+    nominator = models.ForeignKey(Participant, on_delete=models.PROTECT, related_name="nominations_made")
+    nominee = models.ForeignKey(Participant, on_delete=models.PROTECT, related_name="nominations_received")
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["category", "participant"], name="unique_nominee")]
-
-
-class Vote(models.Model):
-    category = models.ForeignKey(Category, on_delete=models.PROTECT)
-    voter = models.ForeignKey(Participant, on_delete=models.PROTECT)
-    nomination = models.ForeignKey(Nomination, on_delete=models.PROTECT, related_name="votes")
-
-    class Meta:
-        constraints = [models.UniqueConstraint(fields=["category", "voter"], name="one_vote_per_category")]
+        constraints = [
+            models.UniqueConstraint(fields=["category", "nominator"], name="one_nomination_per_category"),
+            models.CheckConstraint(condition=~models.Q(nominator=models.F("nominee")), name="no_self_nomination"),
+        ]

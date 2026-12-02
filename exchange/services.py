@@ -1,9 +1,9 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, Q
 from .domain import make_assignments
 from .forms import GiftForm, validated
-from .models import Assignment, Category, Event, Gift, Nomination, Participant, Vote
+from .models import Assignment, Category, Event, Gift, Nomination, Participant
 
 
 def require(condition, message):
@@ -61,7 +61,7 @@ def approve_participant(data):
     if not data["approved"]:
         nominations_open()
         require(not in_draw(participant), "Esta persona ya está en el sorteo del amigo secreto; no se puede retirar.")
-        Nomination.objects.filter(participant=participant).delete()
+        Nomination.objects.filter(Q(nominator=participant) | Q(nominee=participant)).delete()
     participant.approved = data["approved"]
     participant.save(update_fields=["approved"])
 
@@ -83,33 +83,15 @@ def approve_category(data):
 
 @transaction.atomic
 def nominate(user, data):
-    approved_participant(user)
+    nominator = approved_participant(user)
     nominations_open()
     category = Category.objects.get(pk=data["category_id"])
-    participant = Participant.objects.get(pk=data["participant_id"])
+    nominee = Participant.objects.get(pk=data["participant_id"])
     require(category.approved, "La categoría todavía no está aprobada.")
-    require(participant.approved, "Solo puedes nominar a trabajadores aprobados.")
-    Nomination.objects.get_or_create(category=category, participant=participant)
-
-
-@transaction.atomic
-def vote(user, data):
-    voter = approved_participant(user)
-    require(Event.objects.get(pk=1).voting == "open", "La votación no está abierta.")
-    nomination = Nomination.objects.select_related("category", "participant").get(pk=data["nomination_id"])
-    require(nomination.category.approved, "Esta categoría no está habilitada.")
-    require(nomination.participant.approved, "Este candidato no está habilitado.")
-    require(nomination.participant_id != voter.pk, "No puedes votar por ti mismo.")
-    existing, _ = Vote.objects.get_or_create(category=nomination.category, voter=voter, defaults={"nomination": nomination})
-    require(existing.nomination_id == nomination.pk, "Ya votaste en esta categoría. Tu voto es definitivo.")
-
-
-def open_voting(event):
-    require(event.voting == "nominations", "La votación ya fue abierta.")
-    categories = Category.objects.filter(approved=True).annotate(candidates=Count("nominations"))
-    require(categories.exists(), "Aprueba al menos una categoría.")
-    require(not categories.filter(candidates=0).exists(), "Cada categoría aprobada necesita al menos un candidato.")
-    event.voting = "open"
+    require(nominee.approved, "Solo puedes nominar a trabajadores aprobados.")
+    require(nominee.pk != nominator.pk, "No puedes nominarte a ti mismo.")
+    existing, _ = Nomination.objects.get_or_create(category=category, nominator=nominator, defaults={"nominee": nominee})
+    require(existing.nominee_id == nominee.pk, "Ya nominaste en esta categoría. Tu voto es definitivo.")
 
 
 def close_registration(event):
@@ -123,12 +105,13 @@ def reopen_registration(event):
 
 
 def publish_results(event):
-    require(event.voting == "open", "Primero abre la votación.")
+    require(event.voting == "nominations", "Los resultados ya fueron publicados.")
+    require(Category.objects.filter(approved=True).exists(), "Aprueba al menos una categoría.")
     event.voting = "published"
 
 
 EVENT_ACTIONS = {"close-registration": close_registration, "reopen-registration": reopen_registration,
-                 "open-voting": open_voting, "publish-results": publish_results}
+                 "publish-results": publish_results}
 
 
 @transaction.atomic

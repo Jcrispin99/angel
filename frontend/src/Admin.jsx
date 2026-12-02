@@ -148,20 +148,14 @@ function RegistrationControls({ state, act, ask, busy }) {
 }
 
 function VotingControls({ state, act, ask, busy }) {
-  const phase = state.event.voting;
-  function change() {
-    const opening = phase === "nominations";
+  const published = state.event.voting === "published";
+  function publish() {
     ask({
-      title: opening ? "¿Abrir la votación?" : "¿Publicar los resultados?",
-      message: opening
-        ? "Se cerrarán las categorías y nominaciones. Los participantes podrán emitir un voto definitivo por categoría."
-        : "Se cerrarán los votos y se mostrarán los resultados a todo el equipo.",
+      title: "¿Publicar los resultados?",
+      message:
+        "Se cerrarán las nominaciones y se mostrarán los conteos y ganadores a todo el equipo.",
       action: () =>
-        act(
-          "event",
-          { action: opening ? "open-voting" : "publish-results" },
-          opening ? "La votación está abierta." : "Resultados publicados.",
-        ),
+        act("event", { action: "publish-results" }, "Resultados publicados."),
     });
   }
   return (
@@ -169,22 +163,14 @@ function VotingControls({ state, act, ask, busy }) {
       <Trophy />
       <h2>Los premios</h2>
       <p>
-        Aprueba categorías, espera las nominaciones y luego invita al equipo a
-        votar.
+        Aprueba categorías. Cada persona elige a un compañero por categoría y
+        cada elección suma un voto.
       </p>
-      <Badge>
-        {
-          {
-            nominations: "Recibiendo nominaciones",
-            open: "Votación abierta",
-            published: "Resultados publicados",
-          }[phase]
-        }
-      </Badge>
-      {phase !== "published" && (
+      <Badge>{published ? "Resultados publicados" : "Recibiendo votos"}</Badge>
+      {!published && (
         <div className="button-row">
-          <Button secondary disabled={busy} onClick={change}>
-            {phase === "nominations" ? "Abrir votación" : "Publicar resultados"}
+          <Button secondary disabled={busy} onClick={publish}>
+            Publicar resultados
           </Button>
         </div>
       )}
@@ -293,8 +279,7 @@ function CategoryReview({ state, act, busy }) {
           <div>
             <strong>{category.title}</strong>
             <small>
-              {category.nominees.length} nominados ·{" "}
-              {category.approved ? "Aprobada" : "Pendiente"}
+              {`${category.nominees.length} nominados · ${category.votes} votos · ${category.approved ? "Aprobada" : "Pendiente"}`}
             </small>
           </div>
           <Button

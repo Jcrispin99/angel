@@ -48,7 +48,7 @@ async function confirm(page, button) {
   await expect(page.getByRole("dialog")).toBeHidden();
 }
 
-test("workers register, receive private assignments, nominate and vote once", async ({
+test("workers register, receive private assignments and nominate once as their vote", async ({
   browser,
 }) => {
   const contexts = await Promise.all([
@@ -92,11 +92,13 @@ test("workers register, receive private assignments, nominate and vote once", as
     .click();
   await expect(admin.locator(".review-row")).toContainText("Aprobada");
   await ana.getByRole("button", { name: "Actualizar" }).click();
-  await ana.getByLabel("Nominar a un compañero").fill("0002");
+  await ana.getByLabel("Elige a un compañero").fill("0002");
   await ana
     .getByRole("option", { name: "Trabajador 0002", exact: true })
     .click();
-  await ana.getByRole("button", { name: "Nominar", exact: true }).click();
+  await confirm(ana, "Nominar");
+  await expect(ana.getByText("Tu voto: Trabajador 0002")).toBeVisible();
+  await expect(ana.getByLabel("Elige a un compañero")).toHaveCount(0);
   await expect(ana.locator(".nominees")).toContainText("Trabajador 0002");
   await expect(admin.getByText("Inscripciones abiertas")).toBeVisible();
   await confirm(admin, "Sortear a los listos");
@@ -111,21 +113,10 @@ test("workers register, receive private assignments, nominate and vote once", as
   await expect(
     ana.getByRole("link", { name: /Ver Libro de Luis/ }),
   ).toHaveCount(3);
-  await confirm(admin, "Abrir votación");
-  await ana.getByRole("button", { name: "Actualizar" }).click();
-  await ana.getByRole("button", { name: "Nominaciones y votos" }).click();
-  await ana.getByRole("button", { name: /Trabajador 0002/ }).click();
-  await ana
-    .getByRole("dialog")
-    .getByRole("button", { name: "Confirmar" })
-    .click();
-  await expect(ana.getByText("Ya registraste tu voto")).toBeVisible();
-  await expect(
-    ana.getByRole("button", { name: /Trabajador 0002/ }),
-  ).toBeDisabled();
   await confirm(admin, "Publicar resultados");
   await ana.getByRole("button", { name: "Actualizar" }).click();
-  await expect(ana.getByText("1 votos")).toBeVisible();
+  await ana.getByRole("button", { name: "Nominaciones y votos" }).click();
+  await expect(ana.getByText("1 voto", { exact: true })).toBeVisible();
   await ana.getByRole("button", { name: "Inicio", exact: true }).click();
   await ana.screenshot({
     path: "../artifacts/dashboard-desktop.png",

@@ -6,6 +6,6 @@ urlpatterns = [
     path("logout", views.logout), path("state", views.state), path("gifts", views.gifts),
     path("draw", views.draw), path("approve-participant", views.approve_participant),
     path("categories", views.categories), path("approve-category", views.approve_category),
-    path("nominate", views.nominate), path("vote", views.vote), path("event", views.event),
+    path("nominate", views.nominate), path("event", views.event),
     path("settings", views.settings),
 ]

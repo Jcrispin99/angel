@@ -45,9 +45,10 @@ beforeEach(() => {
         title: "Mejor compañero",
         approved: true,
         my_vote: null,
+        votes: 3,
         nominees: [
-          { id: 1, nomination_id: 5, name: "Ana" },
-          { id: 2, nomination_id: 6, name: "Luis" },
+          { id: 1, name: "Ana" },
+          { id: 2, name: "Luis" },
         ],
       },
     ],
@@ -56,7 +57,7 @@ beforeEach(() => {
   ask = vi.fn();
 });
 
-it("proposes a category and nominates only people not already nominated", async () => {
+it("proposes a category and nominates anyone but oneself, even someone already nominated", async () => {
   render(<Nominations state={state} act={act} ask={ask} busy={false} />);
   fireEvent.change(screen.getByLabelText("Nombre de la categoría"), {
     target: { value: "El más alegre" },
@@ -70,44 +71,36 @@ it("proposes a category and nominates only people not already nominated", async 
     { title: "El más alegre" },
     expect.any(String),
   );
-  expect(
-    screen.queryByRole("option", { name: "Luis" }),
-  ).not.toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText("Nominar a un compañero"), {
-    target: { value: "Carla" },
+  fireEvent.change(screen.getByLabelText("Elige a un compañero"), {
+    target: { value: "a" },
   });
-  fireEvent.click(screen.getByRole("option", { name: "Carla" }));
+  expect(screen.queryByRole("option", { name: "Ana" })).not.toBeInTheDocument();
+  expect(screen.getByRole("option", { name: "Carla" })).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Elige a un compañero"), {
+    target: { value: "Luis" },
+  });
+  fireEvent.click(screen.getByRole("option", { name: "Luis" }));
   fireEvent.click(screen.getByRole("button", { name: "Nominar", exact: true }));
-  await waitFor(() =>
-    expect(screen.getByLabelText("Nominar a un compañero")).toHaveValue(""),
-  );
+  const dialog = ask.mock.calls.at(-1)[0];
+  expect(dialog.title).toContain("Luis");
+  expect(dialog.message).toContain("cuenta como tu voto");
+  expect(dialog.message).toContain("definitiv");
+  await dialog.action();
   expect(act).toHaveBeenCalledWith(
     "nominate",
-    { category_id: 1, participant_id: 3 },
+    { category_id: 1, participant_id: 2 },
     expect.any(String),
   );
 });
 
-it("asks before an irreversible vote, forbids self voting, and shows a recorded vote", async () => {
-  state.event.voting = "open";
-  const { rerender } = render(
-    <Nominations state={state} act={act} ask={ask} busy={false} />,
-  );
-  expect(screen.getByRole("button", { name: /Ana/ })).toBeDisabled();
-  fireEvent.click(screen.getByRole("button", { name: /Luis/ }));
-  const dialog = ask.mock.calls[0][0];
-  expect(dialog.message).toContain("definitivo");
-  await dialog.action();
-  expect(act).toHaveBeenCalledWith(
-    "vote",
-    { nomination_id: 6 },
-    expect.any(String),
-  );
-  state.categories[0].my_vote = 6;
-  rerender(<Nominations state={state} act={act} ask={ask} busy={false} />);
-  expect(screen.getByRole("button", { name: /Luis/ })).toBeDisabled();
-  expect(screen.getByText("Ya registraste tu voto")).toBeVisible();
-  expect(screen.queryByText(/votos$/)).not.toBeInTheDocument();
+it("after nominating shows the person's single vote and hides live counts", () => {
+  state.categories[0].my_vote = 2;
+  render(<Nominations state={state} act={act} ask={ask} busy={false} />);
+  expect(screen.getByText("Tu voto: Luis")).toBeVisible();
+  expect(
+    screen.queryByLabelText("Elige a un compañero"),
+  ).not.toBeInTheDocument();
+  expect(screen.queryByText(/votos/)).not.toBeInTheDocument();
 });
 
 it("shows results only in the published phase and hides proposal controls for pending users", () => {
@@ -153,13 +146,9 @@ it("organizer approves a person, saves the event and confirms closing registrati
     { action: "close-registration" },
     expect.any(String),
   );
-  fireEvent.click(screen.getByRole("button", { name: "Abrir votación" }));
-  await ask.mock.calls.at(-1)[0].action();
-  expect(act).toHaveBeenCalledWith(
-    "event",
-    { action: "open-voting" },
-    expect.any(String),
-  );
+  expect(
+    screen.queryByRole("button", { name: "Abrir votación" }),
+  ).not.toBeInTheDocument();
 });
 
 function rosterPerson(id, name, extra) {
@@ -225,11 +214,11 @@ it("organizer draws ready people in rounds without closing registrations", async
   );
 });
 
-it("organizer publishes voting results once", async () => {
-  state.event.voting = "open";
+it("organizer sees participation and publishes results once", async () => {
   const { rerender } = render(
     <Admin state={state} act={act} ask={ask} busy={false} />,
   );
+  expect(screen.getByText("2 nominados · 3 votos · Aprobada")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Publicar resultados" }));
   await ask.mock.calls.at(-1)[0].action();
   expect(act).toHaveBeenCalledWith(
@@ -281,7 +270,7 @@ it("keeps a gift list editable until its owner is drawn, even with registrations
   expect(screen.getByText(/tu amigo secreto ya la está usando/)).toBeVisible();
 });
 
-it("can approve categories, with no changes possible after voting opens", () => {
+it("can approve categories, with no changes possible after results are published", () => {
   state.categories[0].approved = false;
   const { rerender } = render(
     <Admin state={state} act={act} ask={ask} busy={false} />,
@@ -293,7 +282,7 @@ it("can approve categories, with no changes possible after voting opens", () => 
     { id: 1, approved: true },
     expect.any(String),
   );
-  state.event.voting = "open";
+  state.event.voting = "published";
   rerender(<Admin state={state} act={act} ask={ask} busy={false} />);
   expect(within(row).getByRole("button", { name: "Aprobar" })).toBeDisabled();
 });
