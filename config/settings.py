@@ -41,7 +41,7 @@ TIME_ZONE = "America/Lima"
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "/static/"
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = Path(os.getenv("DJANGO_STATIC_ROOT", str(BASE_DIR / "staticfiles")))
 STATICFILES_DIRS = [BASE_DIR / "frontend/dist"] if (BASE_DIR / "frontend/dist").exists() else []
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_HTTPONLY = True
@@ -52,3 +52,6 @@ SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 CSRF_FAILURE_VIEW = "exchange.http.csrf_failure"
 SECURE_SSL_REDIRECT = not DEBUG
+if os.getenv("DJANGO_TRUST_X_FORWARDED_PROTO") == "1":
+    # Only behind a proxy that always overwrites X-Forwarded-Proto (CloudPanel's Nginx does).
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
