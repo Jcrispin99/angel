@@ -218,6 +218,28 @@ it("organizer draws ready people in rounds without closing registrations", async
   );
 });
 
+it("organizer rejects only pending registrations, after confirming", async () => {
+  state.roster = [
+    rosterPerson(1, "Ana", { approved: false, gift_count: 1 }),
+    rosterPerson(2, "Luis"),
+  ];
+  render(<Admin state={state} act={act} ask={ask} busy={false} />);
+  const row = (name) => screen.getByRole("row", { name: new RegExp(name) });
+  expect(
+    within(row("Luis")).queryByRole("button", { name: "Rechazar" }),
+  ).not.toBeInTheDocument();
+  fireEvent.click(within(row("Ana")).getByRole("button", { name: "Rechazar" }));
+  const dialog = ask.mock.calls.at(-1)[0];
+  expect(dialog.title).toContain("Ana");
+  expect(dialog.message).toContain("eliminará");
+  await dialog.action();
+  expect(act).toHaveBeenCalledWith(
+    "reject-participant",
+    { id: 1 },
+    expect.any(String),
+  );
+});
+
 it("organizer sees participation and publishes results once", async () => {
   const { rerender } = render(
     <Admin state={state} act={act} ask={ask} busy={false} />,

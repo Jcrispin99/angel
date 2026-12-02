@@ -124,6 +124,38 @@ class ApiTests(TestCase):
                          [("Ana", True), ("Luis", True), ("Carla", True), ("Maria", False)])
         self.assertTrue(all(set(p) == {"id", "name", "approved"} for p in participants))
 
+    def test_organizer_rejects_a_pending_registration_and_frees_the_dni(self):
+        pending = self.worker("maria", gifts=2, approved=False)
+        maria = Client()
+        maria.force_login(pending.user)
+        self.assertEqual(self.post("reject-participant", {"id": pending.pk}, maria).status_code, 403)
+        self.staff()
+        approved = self.people[0].participant
+        response = self.post("reject-participant", {"id": approved.pk})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("pendientes", response.json()["error"])
+        self.assertEqual(self.post("reject-participant", {"id": pending.pk}).status_code, 200)
+        self.assertFalse(Participant.objects.filter(pk=pending.pk).exists())
+        self.assertFalse(Gift.objects.filter(participant_id=pending.pk).exists())
+        self.assertFalse(User.objects.filter(username="maria").exists())
+        self.assertEqual(self.post("reject-participant", {"id": pending.pk}).status_code, 404)
+        self.assertEqual(maria.get("/api/state").status_code, 401)
+
+    def test_rejecting_keeps_admin_accounts_and_protects_category_authors(self):
+        own = Participant.objects.create(user=self.admin)
+        author = self.people[1].participant
+        Category.objects.create(title="Propuesta de Luis", created_by=author.user)
+        author.approved = False
+        author.save()
+        self.staff()
+        self.assertEqual(self.post("reject-participant", {"id": own.pk}).status_code, 200)
+        self.assertTrue(User.objects.filter(pk=self.admin.pk).exists())
+        self.assertFalse(Participant.objects.filter(pk=own.pk).exists())
+        response = self.post("reject-participant", {"id": author.pk})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("categorías", response.json()["error"])
+        self.assertTrue(Participant.objects.filter(pk=author.pk).exists())
+
     def test_gift_list_locks_only_after_its_owner_is_drawn(self):
         self.staff()
         self.post("draw")

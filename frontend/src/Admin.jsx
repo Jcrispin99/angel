@@ -185,7 +185,31 @@ function drawStatus(person) {
   return { label: "Listo para sortear", muted: false };
 }
 
-function RosterRow({ person, state, act, busy }) {
+function RejectButton({ person, act, ask, busy }) {
+  return (
+    <button
+      className="table-action danger"
+      disabled={busy}
+      onClick={() =>
+        ask({
+          title: `¿Rechazar a ${person.name}?`,
+          message:
+            "Se eliminará su inscripción y sus regalos. Podrá volver a registrarse con su DNI.",
+          action: () =>
+            act(
+              "reject-participant",
+              { id: person.id },
+              "Inscripción rechazada.",
+            ),
+        })
+      }
+    >
+      Rechazar
+    </button>
+  );
+}
+
+function RosterRow({ person, state, act, ask, busy }) {
   const status = drawStatus(person);
   const locked =
     person.approved && (person.drawn || state.event.voting !== "nominations");
@@ -193,9 +217,7 @@ function RosterRow({ person, state, act, busy }) {
     <tr>
       <td>
         <strong>{person.name}</strong>
-        <small>
-          @{person.username} · {person.email}
-        </small>
+        <small>DNI {person.username}</small>
       </td>
       <td>{person.gift_count}/3</td>
       <td>
@@ -215,12 +237,15 @@ function RosterRow({ person, state, act, busy }) {
         >
           {person.approved ? "Retirar aprobación" : "Aprobar"}
         </button>
+        {!person.approved && (
+          <RejectButton person={person} act={act} ask={ask} busy={busy} />
+        )}
       </td>
     </tr>
   );
 }
 
-function Roster({ state, act, busy }) {
+function Roster({ state, act, ask, busy }) {
   return (
     <section className="card">
       <div className="section-heading">
@@ -250,6 +275,7 @@ function Roster({ state, act, busy }) {
                 person={person}
                 state={state}
                 act={act}
+                ask={ask}
                 busy={busy}
               />
             ))}
@@ -321,7 +347,7 @@ export default function Admin({ state, act, ask, busy }) {
           <RegistrationControls state={state} act={act} ask={ask} busy={busy} />
           <VotingControls state={state} act={act} ask={ask} busy={busy} />
         </div>
-        <Roster state={state} act={act} busy={busy} />
+        <Roster state={state} act={act} ask={ask} busy={busy} />
         <CategoryReview state={state} act={act} busy={busy} />
         <p className="small-note">
           Para restablecer contraseñas o administrar accesos, visita la{" "}

@@ -1120,6 +1120,10 @@ td small,
   padding: 8px 0;
   text-align: left;
 }
+.table-action.danger {
+  color: #a23f2c;
+  margin-left: 14px;
+}
 .review-row {
   display: flex;
   gap: 15px;

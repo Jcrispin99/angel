@@ -56,8 +56,11 @@ class CategoryForm(forms.Form):
         return title
 
 
-class ApprovalForm(forms.Form):
+class RecordForm(forms.Form):
     id = forms.IntegerField(min_value=1)
+
+
+class ApprovalForm(RecordForm):
     approved = forms.BooleanField(required=False)
 
 

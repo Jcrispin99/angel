@@ -79,6 +79,12 @@ def approve_participant(request, data):
     return ok()
 
 
+@endpoint(staff=True)
+def reject_participant(request, data):
+    services.reject_participant(forms.validated(forms.RecordForm, data))
+    return ok()
+
+
 @endpoint()
 def categories(request, data):
     services.create_category(request.user, forms.validated(forms.CategoryForm, data))

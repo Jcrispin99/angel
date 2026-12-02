@@ -67,6 +67,20 @@ def approve_participant(data):
 
 
 @transaction.atomic
+def reject_participant(data):
+    """Remove a pending registration so its DNI can register again. Admin accounts stay."""
+    participant = Participant.objects.select_related("user").get(pk=data["id"])
+    require(not participant.approved, "Solo puedes rechazar inscripciones pendientes. Primero retira la aprobación.")
+    user = participant.user
+    keep_account = user.is_staff or user.is_superuser
+    require(keep_account or not Category.objects.filter(created_by=user).exists(),
+            "Esta persona propuso categorías; no se puede eliminar su cuenta.")
+    participant.delete()
+    if not keep_account:
+        user.delete()
+
+
+@transaction.atomic
 def create_category(user, data):
     approved_participant(user)
     nominations_open()
