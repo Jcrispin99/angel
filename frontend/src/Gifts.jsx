@@ -8,7 +8,66 @@ function editableGift(gift = {}) {
     description: gift.description || "",
     url: gift.url || "",
     price: gift.price ?? "",
+    image: gift.image || null,
+    file: null,
+    remove_image: false,
   };
+}
+
+function giftUpload(gifts) {
+  const body = new FormData();
+  const fields = gifts.map(
+    ({ title, description, url, price, remove_image }) => ({
+      title,
+      description,
+      url,
+      price,
+      remove_image,
+    }),
+  );
+  body.append("payload", JSON.stringify({ gifts: fields }));
+  gifts.forEach(
+    (gift, index) => gift.file && body.append(`image_${index + 1}`, gift.file),
+  );
+  return body;
+}
+
+function ImagePicker({ gift, index, update }) {
+  const number = index + 1;
+  return (
+    <div className="gift-image-field">
+      {gift.image && !gift.remove_image && !gift.file && (
+        <img
+          className="gift-thumb large"
+          src={gift.image}
+          alt={`Imagen de ${gift.title}`}
+        />
+      )}
+      <label className="field">
+        <span>{`Imagen del regalo ${number} (opcional)`}</span>
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => update(index, "file", e.target.files[0] || null)}
+        />
+      </label>
+      <p className="small-note">
+        {gift.file
+          ? `Nueva imagen: ${gift.file.name}`
+          : "JPG, PNG o WebP · máximo 5 MB"}
+      </p>
+      {gift.image && (
+        <label className="check-field">
+          <input
+            type="checkbox"
+            checked={gift.remove_image}
+            onChange={(e) => update(index, "remove_image", e.target.checked)}
+          />
+          <span>{`Quitar imagen del regalo ${number}`}</span>
+        </label>
+      )}
+    </div>
+  );
 }
 
 function GiftEditor({ gift, index, update }) {
@@ -57,6 +116,7 @@ function GiftEditor({ gift, index, update }) {
         value={gift.price}
         onChange={(e) => update(index, "price", e.target.value)}
       />
+      <ImagePicker gift={gift} index={index} update={update} />
     </section>
   );
 }
@@ -101,7 +161,7 @@ export default function Gifts({ state, act, busy }) {
   }
   async function save(e) {
     e.preventDefault();
-    await act("gifts", { gifts }, "Tus regalos quedaron guardados.");
+    await act("gifts", giftUpload(gifts), "Tus regalos quedaron guardados.");
   }
   if (!state.me.participant_id)
     return (

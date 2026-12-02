@@ -63,7 +63,7 @@ def state(request, data):
 
 @endpoint()
 def gifts(request, data):
-    services.save_gifts(request.user, data.get("gifts"))
+    services.save_gifts(request.user, data.get("gifts"), request.FILES)
     return ok()
 
 

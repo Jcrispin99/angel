@@ -292,8 +292,20 @@ it("lists every registered colleague beside the gift form", () => {
   );
 });
 
+function sentGifts() {
+  const [path, body] = act.mock.calls.at(-1);
+  expect(path).toBe("gifts");
+  return JSON.parse(body.get("payload")).gifts;
+}
+
 it("lets a worker start with one gift and shows how many the draw still needs", () => {
-  const blank = { title: "", description: "", url: "", price: "" };
+  const blank = {
+    title: "",
+    description: "",
+    url: "",
+    price: "",
+    remove_image: false,
+  };
   state.gifts = [
     { slot: 2, title: "Taza", description: "", url: "", price: null },
   ];
@@ -303,11 +315,28 @@ it("lets a worker start with one gift and shows how many the draw still needs", 
   expect(screen.getByLabelText("Regalo 2")).toHaveValue("Taza");
   expect(screen.getByText(/Llevas 1 de 3/)).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Guardar mis regalos" }));
-  expect(act).toHaveBeenCalledWith(
-    "gifts",
-    { gifts: [blank, { ...blank, title: "Taza" }, blank] },
-    expect.any(String),
+  expect(sentGifts()).toEqual([blank, { ...blank, title: "Taza" }, blank]);
+});
+
+it("shows a saved gift image and lets its owner remove it", () => {
+  state.gifts = [
+    {
+      slot: 1,
+      title: "Taza",
+      description: "",
+      url: "",
+      price: null,
+      image: "/media/gifts/taza.webp",
+    },
+  ];
+  render(<Gifts state={state} act={act} busy={false} />);
+  expect(screen.getByRole("img", { name: "Imagen de Taza" })).toHaveAttribute(
+    "src",
+    "/media/gifts/taza.webp",
   );
+  fireEvent.click(screen.getByLabelText("Quitar imagen del regalo 1"));
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis regalos" }));
+  expect(sentGifts()[0].remove_image).toBe(true);
 });
 
 it("keeps a gift list editable until its owner is drawn, even with registrations closed", () => {
@@ -354,6 +383,7 @@ it("shows gift links only after assignment and opens them safely in another tab"
         description: "En español",
         url: "https://example.com",
         price: "45.90",
+        image: "/media/gifts/libro.webp",
       },
       { title: "Una taza", description: "", url: "", price: null },
     ],
@@ -371,6 +401,10 @@ it("shows gift links only after assignment and opens them safely in another tab"
     "https://example.com",
   );
   expect(screen.getByText("S/ 45.90")).toBeVisible();
+  expect(screen.getAllByRole("img", { name: /^Imagen de/ })).toHaveLength(1);
+  expect(
+    screen.getByRole("img", { name: "Imagen de Un libro" }),
+  ).toHaveAttribute("src", "/media/gifts/libro.webp");
   expect(screen.getAllByText(/^S\/ /)).toHaveLength(1);
   expect(dateLabel("2026-12-23")).toContain("23 de diciembre");
 });

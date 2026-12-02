@@ -10,8 +10,9 @@ def csrf_failure(request, reason=""):
 
 
 def parse_body(request):
+    multipart = request.content_type == "multipart/form-data"
     try:
-        data = json.loads(request.body or b"{}")
+        data = json.loads((request.POST.get("payload") if multipart else request.body) or b"{}")
     except (ValueError, UnicodeDecodeError):
         raise ValidationError("La solicitud no contiene JSON válido.")
     if not isinstance(data, dict):

@@ -3,10 +3,13 @@ let csrfToken = "";
 export async function request(path, data) {
   const options = { credentials: "same-origin" };
   if (data !== undefined) {
+    const upload = data instanceof FormData;
     Object.assign(options, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
-      body: JSON.stringify(data),
+      headers: upload
+        ? { "X-CSRFToken": csrfToken }
+        : { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      body: upload ? data : JSON.stringify(data),
     });
   }
   const response = await fetch(`/api/${path}`, options);

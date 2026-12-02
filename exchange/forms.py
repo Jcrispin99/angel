@@ -37,6 +37,7 @@ class GiftForm(forms.Form):
     description = forms.CharField(label="Detalles", max_length=300, required=False)
     url = forms.URLField(label="Enlace", max_length=1000, required=False)
     price = forms.DecimalField(label="Monto", max_digits=8, decimal_places=2, min_value=0, required=False)
+    remove_image = forms.BooleanField(required=False)
 
     def clean_url(self):
         url = self.cleaned_data["url"]

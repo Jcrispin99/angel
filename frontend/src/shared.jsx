@@ -71,6 +71,14 @@ export function GiftLinks({ gifts }) {
       {gifts.map((gift, index) => (
         <article className="gift-link" key={index}>
           <span className="number">0{index + 1}</span>
+          {gift.image && (
+            <img
+              className="gift-thumb"
+              src={gift.image}
+              alt={`Imagen de ${gift.title}`}
+              loading="lazy"
+            />
+          )}
           <div>
             <h3>{gift.title}</h3>
             <p>{gift.description || "Un detalle elegido con ilusión."}</p>

@@ -113,7 +113,15 @@ function Shell({ state, page, navigate, children, act, busy, refresh }) {
 }
 
 function Content({ page, state, act, ask, busy, navigate }) {
-  if (page === "gifts") return <Gifts state={state} act={act} busy={busy} />;
+  if (page === "gifts")
+    return (
+      <Gifts
+        key={JSON.stringify(state.gifts)}
+        state={state}
+        act={act}
+        busy={busy}
+      />
+    );
   if (page === "recipient") return <Recipient state={state} />;
   if (page === "nominations")
     return <Nominations state={state} act={act} ask={ask} busy={busy} />;

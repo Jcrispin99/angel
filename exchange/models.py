@@ -43,6 +43,7 @@ class Gift(models.Model):
     description = models.CharField(max_length=300, blank=True)
     url = models.URLField(max_length=1000, blank=True)
     price = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
+    image = models.ImageField(upload_to="gifts/", blank=True)
 
     class Meta:
         ordering = ["slot"]

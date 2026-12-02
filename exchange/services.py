@@ -1,8 +1,10 @@
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
+from django.core.files.storage import default_storage
 from django.db.models import Count, Q
 from .domain import make_assignments
 from .forms import GiftForm, validated
+from .images import normalized_image
 from .models import Assignment, Category, Event, Gift, Nomination, Participant
 
 
@@ -34,30 +36,49 @@ def is_blank(gift):
     return not any(str(gift.get(field) or "").strip() for field in ("title", "description", "url", "price"))
 
 
-def validated_gift(slot, gift):
+def for_slot(slot, check, value):
     try:
-        return validated(GiftForm, gift)
+        return check(value)
     except ValidationError as error:
         raise ValidationError([f"Opción {slot}: {message}" for message in error.messages])
 
 
-def filled_slots(data):
+def filled_slots(data, files):
     """Validate the three slots; blank ones are empty. At least one gift is needed to take part."""
     require(isinstance(data, list) and len(data) == 3, "Envía las tres casillas de regalo, aunque alguna esté vacía.")
     require(all(isinstance(gift, dict) for gift in data), "Cada regalo debe incluir sus datos.")
-    gifts = {slot: validated_gift(slot, gift) for slot, gift in enumerate(data, 1) if not is_blank(gift)}
+    gifts = {slot: for_slot(slot, lambda values: validated(GiftForm, values), gift)
+             for slot, gift in enumerate(data, 1) if not is_blank(gift) or f"image_{slot}" in files}
     require(gifts, "Agrega al menos un regalo para participar.")
     return gifts
 
 
+def discard_files(names):
+    """Delete replaced images only once the database change is committed."""
+    names = [name for name in names if name]
+    transaction.on_commit(lambda: [default_storage.delete(name) for name in names])
+
+
+def store_gift(participant, slot, values, image):
+    replace = values.pop("remove_image") or image is not None
+    gift, _ = Gift.objects.update_or_create(participant=participant, slot=slot, defaults=values)
+    if replace:
+        discard_files([gift.image.name])
+        gift.image = image or ""
+        gift.save(update_fields=["image"])
+
+
 @transaction.atomic
-def save_gifts(user, data):
+def save_gifts(user, data, files):
     participant = Participant.objects.get(user=user)
     require(not in_draw(participant), "Tu lista quedó fija porque tu amigo secreto ya la está usando.")
-    gifts = filled_slots(data)
-    participant.gifts.exclude(slot__in=gifts).delete()
+    gifts = filled_slots(data, files)
+    images = {slot: for_slot(slot, normalized_image, files[f"image_{slot}"]) for slot in gifts if f"image_{slot}" in files}
+    cleared = participant.gifts.exclude(slot__in=gifts)
+    discard_files([gift.image.name for gift in cleared])
+    cleared.delete()
     for slot, values in gifts.items():
-        Gift.objects.update_or_create(participant=participant, slot=slot, defaults=values)
+        store_gift(participant, slot, values, images.get(slot))
 
 
 @transaction.atomic
@@ -93,6 +114,7 @@ def reject_participant(data):
     keep_account = user.is_staff or user.is_superuser
     require(keep_account or not Category.objects.filter(created_by=user).exists(),
             "Esta persona propuso categorías; no se puede eliminar su cuenta.")
+    discard_files([gift.image.name for gift in participant.gifts.all()])
     participant.delete()
     if not keep_account:
         user.delete()

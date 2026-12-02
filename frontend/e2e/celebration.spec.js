@@ -1,6 +1,14 @@
 import { test, expect } from "@playwright/test";
 
 const password = "Navidad!Prueba2026";
+const GIFT_PHOTO = {
+  name: "regalo.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAADAAAAAgCAIAAADbtmxLAAAAT0lEQVR4nM3OQQEAIBCAMKSkVQxoMP9XQJZg655NicRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjMRIjL8D0wPdiQHTRpGK2gAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+};
 
 async function register(page, username, name) {
   await page.goto("/");
@@ -26,6 +34,9 @@ async function register(page, username, name) {
     await page
       .getByLabel(`Monto del regalo ${n} en S/ (opcional)`)
       .fill("45.90");
+    await page
+      .getByLabel(`Imagen del regalo ${n} (opcional)`)
+      .setInputFiles(GIFT_PHOTO);
   }
   await page.getByRole("button", { name: "Guardar mis regalos" }).click();
   await expect(page.getByRole("status")).toContainText("quedaron guardados");
@@ -137,6 +148,14 @@ test("workers register, receive private assignments and nominate once as their v
     ana.getByRole("link", { name: /Ver Libro de Luis/ }),
   ).toHaveCount(3);
   await expect(ana.getByText("S/ 45.90")).toHaveCount(3);
+  const photos = ana.getByRole("img", { name: /^Imagen de Libro de Luis/ });
+  await expect(photos).toHaveCount(3);
+  for (const photo of await photos.all())
+    expect(await photo.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+  await ana.screenshot({
+    path: "../artifacts/recipient-desktop.png",
+    fullPage: true,
+  });
   await confirm(admin, "Publicar resultados");
   await ana.getByRole("button", { name: "Actualizar" }).click();
   await ana.getByRole("button", { name: "Nominaciones y votos" }).click();

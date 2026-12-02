@@ -113,15 +113,24 @@ it("saves three gift alternatives and displays confirmation", async () => {
       target: { value: "45.90" },
     },
   );
+  const photo = new File(["imagen"], "taza.jpg", { type: "image/jpeg" });
+  fireEvent.change(screen.getByLabelText("Imagen del regalo 2 (opcional)"), {
+    target: { files: [photo] },
+  });
+  expect(screen.getByText("Nueva imagen: taza.jpg")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Guardar mis regalos" }));
   await waitFor(() =>
     expect(calls.some((call) => call.url === "/api/gifts")).toBe(true),
   );
-  const sent = JSON.parse(
-    calls.find((call) => call.url === "/api/gifts").options.body,
-  ).gifts;
+  const { options } = calls.find((call) => call.url === "/api/gifts");
+  expect(options.body).toBeInstanceOf(FormData);
+  expect(options.headers["Content-Type"]).toBeUndefined();
+  expect(options.headers["X-CSRFToken"]).toBe("token");
+  const sent = JSON.parse(options.body.get("payload")).gifts;
   expect(sent).toHaveLength(3);
   expect(sent.map((gift) => gift.price)).toEqual(["45.90", "", ""]);
+  expect(options.body.get("image_2")).toBe(photo);
+  expect(options.body.get("image_1")).toBeNull();
   expect(await screen.findByRole("status")).toHaveTextContent(
     "Tus regalos quedaron guardados.",
   );

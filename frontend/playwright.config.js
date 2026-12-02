@@ -15,7 +15,10 @@ export default defineConfig({
     command:
       "../.venv/bin/python ../manage.py migrate --noinput && ../.venv/bin/python ../manage.py shell -c \"from exchange.models import User; User.objects.filter(username='organizador').exists() or User.objects.create_superuser('organizador', 'organizador@example.test', 'Organiza!Prueba2026')\" && ../.venv/bin/python ../manage.py runserver 127.0.0.1:8001 --noreload",
     url: "http://127.0.0.1:8001/api/session",
-    env: { SQLITE_PATH: `/private/tmp/ikoo-e2e-${Date.now()}.sqlite3` },
+    env: {
+      SQLITE_PATH: `/private/tmp/ikoo-e2e-${Date.now()}.sqlite3`,
+      DJANGO_MEDIA_ROOT: `/private/tmp/ikoo-e2e-media-${Date.now()}`,
+    },
     reuseExistingServer: false,
   },
 });

@@ -3,8 +3,13 @@ from django.db.models import Count, Exists, OuterRef, Q
 from .models import Assignment, Category, Event, Participant
 
 
+def gift_data(gift):
+    return {"slot": gift.slot, "title": gift.title, "description": gift.description, "url": gift.url,
+            "price": gift.price, "image": gift.image.url if gift.image else None}
+
+
 def gift_list(participant):
-    return list(participant.gifts.values("slot", "title", "description", "url", "price"))
+    return [gift_data(gift) for gift in participant.gifts.all()]
 
 
 def person(participant):
