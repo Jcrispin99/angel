@@ -353,13 +353,47 @@ it("keeps a gift list editable until its owner is drawn, even with registrations
   expect(
     screen.getByRole("button", { name: "Guardar mis regalos" }),
   ).toBeEnabled();
-  state.gifts = [{ title: "Un libro", description: "", url: "" }];
+  state.gifts = [1, 2, 3].map((slot) => ({
+    slot,
+    title: `Regalo ${slot}`,
+    description: "",
+    url: "",
+  }));
   state.recipient = { name: "Luis", gifts: [] };
   rerender(<Gifts state={state} act={act} busy={false} />);
   expect(
     screen.queryByRole("button", { name: "Guardar mis regalos" }),
   ).not.toBeInTheDocument();
   expect(screen.getByText(/tu amigo secreto ya la está usando/)).toBeVisible();
+});
+
+it("lets a drawn person fill the empty slots while the filled ones stay fixed", () => {
+  state.gifts = [
+    { slot: 2, title: "Taza", description: "", url: "", price: null },
+  ];
+  state.recipient = { name: "Luis", gifts: [] };
+  render(<Gifts state={state} act={act} busy={false} />);
+  expect(screen.getByLabelText("Regalo 2")).toBeDisabled();
+  expect(screen.getByLabelText("Regalo 1")).toBeEnabled();
+  expect(screen.getByLabelText("Regalo 3")).toBeEnabled();
+  expect(screen.getByText(/Ya estás en el sorteo/)).toBeVisible();
+  fireEvent.change(screen.getByLabelText("Regalo 1"), {
+    target: { value: "Libro" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Guardar mis regalos" }));
+  expect(sentGifts().map(({ title }) => title)).toEqual(["Libro", "Taza", ""]);
+});
+
+it("tells the secret friend when the list is still empty or incomplete", () => {
+  state.recipient = { name: "Luis", gifts: [] };
+  const { rerender } = render(<Recipient state={state} />);
+  expect(screen.getByText(/Aún no eligió sus regalos/)).toBeVisible();
+  state.recipient.gifts = [{ title: "Taza", description: "", url: "" }];
+  rerender(<Recipient state={state} />);
+  expect(screen.getByText(/Aún puede sumar opciones/)).toBeVisible();
+  state.recipient.gifts = [1, 2, 3].map((n) => ({ title: `Regalo ${n}` }));
+  rerender(<Recipient state={state} />);
+  expect(screen.queryByText(/Aún/)).not.toBeInTheDocument();
 });
 
 it("can approve categories, with no changes possible after results are published", () => {

@@ -70,12 +70,14 @@ function ImagePicker({ gift, index, update }) {
   );
 }
 
-function GiftEditor({ gift, index, update }) {
+function GiftEditor({ gift, index, update, fixed }) {
   return (
-    <section className="card gift-editor">
+    <fieldset className="card gift-editor" disabled={fixed}>
       <div className="gift-editor-heading">
         <span className="number">0{index + 1}</span>
-        <span>UN DESEO PARA NAVIDAD</span>
+        <span>
+          {fixed ? "FIJO · TU AMIGO SECRETO YA LO VE" : "UN DESEO PARA NAVIDAD"}
+        </span>
         <Gift size={22} />
       </div>
       <Field
@@ -117,8 +119,14 @@ function GiftEditor({ gift, index, update }) {
         onChange={(e) => update(index, "price", e.target.value)}
       />
       <ImagePicker gift={gift} index={index} update={update} />
-    </section>
+    </fieldset>
   );
+}
+
+function saveNote(count, drawn) {
+  return drawn
+    ? "Ya estás en el sorteo. Puedes llenar tus casillas vacías; las que ya guardaste quedan fijas porque tu amigo secreto las está usando."
+    : `Llevas ${count} de 3 regalos guardados. Podrás editar tu lista hasta que entres al sorteo.`;
 }
 
 function Registered({ participants, me }) {
@@ -159,6 +167,8 @@ export default function Gifts({ state, act, busy }) {
       ),
     );
   }
+  const drawn = Boolean(state.recipient);
+  const fixed = drawn ? state.gifts.map(({ slot }) => slot) : [];
   async function save(e) {
     e.preventDefault();
     await act("gifts", giftUpload(gifts), "Tus regalos quedaron guardados.");
@@ -190,7 +200,7 @@ export default function Gifts({ state, act, busy }) {
       </div>
       <div className="gifts-layout">
         <div>
-          {!state.recipient ? (
+          {fixed.length < 3 ? (
             <form onSubmit={save}>
               <div className="gift-grid">
                 {gifts.map((gift, index) => (
@@ -199,14 +209,12 @@ export default function Gifts({ state, act, busy }) {
                     gift={gift}
                     index={index}
                     update={update}
+                    fixed={fixed.includes(index + 1)}
                   />
                 ))}
               </div>
               <div className="save-bar">
-                <p>
-                  {`Llevas ${state.gifts.length} de 3 regalos guardados. `}
-                  Podrás editar tu lista hasta que entres al sorteo.
-                </p>
+                <p>{saveNote(state.gifts.length, drawn)}</p>
                 <Button disabled={busy} type="submit">
                   <Check size={18} />
                   {busy ? "Guardando…" : "Guardar mis regalos"}

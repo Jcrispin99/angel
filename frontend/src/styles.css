@@ -858,6 +858,11 @@ small {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  margin: 0;
+  min-width: 0;
+}
+.gift-editor:disabled {
+  background: var(--cream);
 }
 .gift-editor-heading {
   display: flex;

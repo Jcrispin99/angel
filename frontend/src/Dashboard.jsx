@@ -164,6 +164,17 @@ function waitingReason({ me, gifts }) {
   ];
 }
 
+function MissingGifts({ count }) {
+  if (count === 3) return null;
+  return (
+    <p className="small-note">
+      {count
+        ? "Aún puede sumar opciones a su lista; vuelve a mirar más tarde."
+        : "Aún no eligió sus regalos. Vuelve a mirar más tarde o sorpréndele con un detalle dentro del presupuesto."}
+    </p>
+  );
+}
+
 export function Recipient({ state }) {
   const [waitingTitle, waitingText] = waitingReason(state);
   return (
@@ -180,6 +191,7 @@ export function Recipient({ state }) {
           <h2>{state.recipient.name}</h2>
           <p>Estas son sus tres ideas. Elige una y ponle tu toque personal.</p>
           <GiftLinks gifts={state.recipient.gifts} />
+          <MissingGifts count={state.recipient.gifts.length} />
           <p className="small-note">
             Presupuesto: S/ {state.event.budget} · Entrega:{" "}
             {dateLabel(state.event.date)}
