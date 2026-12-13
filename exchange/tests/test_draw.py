@@ -77,6 +77,12 @@ class DrawTests(TestCase):
         self.assertTrue(is_single_circle({giver: assignments[giver] for giver in (5, 6, 7)}))
         self.assertEqual(make_assignments(range(4), force={0: 1, 1: 0, 2: 3, 3: 2}), {0: 1, 1: 0, 2: 3, 3: 2})
 
+    def test_the_circle_closes_from_the_last_person_of_a_forced_chain(self):
+        # Without shuffling, chains come as [2], [3], [0, 1]; closing [2, 3, 0, 1] would make 1 give to 2.
+        with patch("exchange.domain.SystemRandom") as random:
+            random.return_value.shuffle = lambda items: None
+            self.assertEqual(make_assignments([2, 3, 0, 1], force={0: 1}, avoid=[(1, 2)]), {2: 0, 0: 1, 1: 3, 3: 2})
+
     def test_impossible_rules_raise_a_readable_error(self):
         cases = {
             "two people who must avoid each other": ([0, 1], [(0, 1)], {}),
