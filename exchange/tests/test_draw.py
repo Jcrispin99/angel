@@ -57,6 +57,26 @@ class DrawTests(TestCase):
         self.assertEqual(make_assignments([0, 1, 2], force={0: 1, 1: 2, 2: 0}), {0: 1, 1: 2, 2: 0})
         self.assertEqual(make_assignments([0, 1], force={0: 1}), {0: 1, 1: 0})
 
+    def test_a_closed_loop_of_forced_links_plays_apart_and_the_rest_draw_among_themselves(self):
+        rest = list(range(2, 8))
+        outcomes = set()
+        for _ in range(30):
+            assignments = make_assignments(range(8), force={0: 1, 1: 0}, avoid=[(2, 3)])
+            self.assertEqual((assignments[0], assignments[1]), (1, 0))
+            self.assertEqual(set(assignments), set(range(8)))
+            others = {giver: assignments[giver] for giver in rest}
+            self.assertEqual(set(others.values()), set(rest))
+            self.assertTrue(is_single_circle(others))
+            self.assertFalse(gives(assignments, 2, 3))
+            outcomes.add(tuple(sorted(others.items())))
+        self.assertGreater(len(outcomes), 1)
+
+    def test_several_closed_loops_each_play_apart(self):
+        assignments = make_assignments(range(8), force={0: 1, 1: 0, 2: 3, 3: 4, 4: 2})
+        self.assertEqual({giver: assignments[giver] for giver in range(5)}, {0: 1, 1: 0, 2: 3, 3: 4, 4: 2})
+        self.assertTrue(is_single_circle({giver: assignments[giver] for giver in (5, 6, 7)}))
+        self.assertEqual(make_assignments(range(4), force={0: 1, 1: 0, 2: 3, 3: 2}), {0: 1, 1: 0, 2: 3, 3: 2})
+
     def test_impossible_rules_raise_a_readable_error(self):
         cases = {
             "two people who must avoid each other": ([0, 1], [(0, 1)], {}),
@@ -64,7 +84,7 @@ class DrawTests(TestCase):
             "self gift": ([0, 1, 2], [], {0: 0}),
             "two givers for one receiver": ([0, 1, 2], [], {0: 2, 1: 2}),
             "forced and avoided at once": ([0, 1, 2], [(0, 1)], {0: 1}),
-            "closed loop leaving people out": ([0, 1, 2], [], {0: 1, 1: 0}),
+            "closed loop leaving one person alone": ([0, 1, 2], [], {0: 1, 1: 0}),
             "someone outside the round": ([0, 1, 2], [], {0: 9}),
         }
         for label, (people, avoid, force) in cases.items():

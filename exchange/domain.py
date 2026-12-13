@@ -2,14 +2,17 @@ from secrets import SystemRandom
 
 SEARCH_LIMIT = 200_000
 NO_CIRCLE = "No se encontró un sorteo que cumpla estas reglas. Quita o cambia alguna e inténtalo de nuevo."
+ALONE = ("Las reglas «debe regalarle a» forman un círculo aparte y dejan a una sola persona sin nadie con quién "
+         "sortear. Quita una regla o espera a otra persona.")
 
 
 def make_assignments(participants, avoid=(), force=None):
-    """Draw one random circle: each participant gives to the next, the last to the first.
+    """Draw the round: each participant gives to the next in their circle, the last to the first.
 
     avoid: pairs that must not give to each other, in either direction.
-    force: {giver: receiver} links that must be part of the circle.
-    A single circle means nobody can deduce who gives to them (no mutual pairs).
+    force: {giver: receiver} links that must be part of the draw.
+    Forced links that close on themselves play apart as their own circle; everyone else forms one
+    random circle, so nobody there can deduce who gives to them (no mutual pairs).
     """
     people = list(participants)
     if len(people) < 2:
@@ -19,10 +22,11 @@ def make_assignments(participants, avoid=(), force=None):
     avoided = {frozenset(pair) for pair in avoid}
     forced = dict(force or {})
     check_forced(people, forced, avoided)
-    chains = forced_chains(people, forced)
-    SystemRandom().shuffle(chains)
-    circle = [person for chain in chain_circle(chains, avoided) for person in chain]
-    return dict(zip(circle, circle[1:] + circle[:1]))
+    chains = open_chains(people, forced)
+    circles = closed_loops(people, forced, chains)
+    if chains:
+        circles.append(random_circle(chains, avoided))
+    return {giver: receiver for circle in circles for giver, receiver in zip(circle, circle[1:] + circle[:1])}
 
 
 def check_forced(people, forced, avoided):
@@ -33,17 +37,6 @@ def check_forced(people, forced, avoided):
         raise ValueError("Dos personas no pueden tener que regalarle a la misma persona.")
     if any(giver == receiver or frozenset((giver, receiver)) in avoided for giver, receiver in forced.items()):
         raise ValueError("Una regla «debe regalarle a» contradice otra regla.")
-
-
-def forced_chains(people, forced):
-    """Join forced links into chains. A closed loop is only possible if it holds everyone."""
-    chains = open_chains(people, forced)
-    if chains and sum(map(len, chains)) == len(people):
-        return chains
-    loop = [] if chains else whole_loop(people, forced)
-    if len(loop) == len(people):
-        return [loop]
-    raise ValueError("Las reglas «debe regalarle a» forman un círculo cerrado que deja fuera a otras personas.")
 
 
 def open_chains(people, forced):
@@ -57,12 +50,31 @@ def open_chains(people, forced):
     return chains
 
 
-def whole_loop(people, forced):
-    """Everyone receives a forced gift, so the links form loops; follow the one through the first person."""
-    loop = [people[0]]
-    while forced[loop[-1]] != people[0]:
+def closed_loops(people, forced, chains):
+    """Whoever is in no open chain receives and gives a forced gift: they are in a loop that plays apart."""
+    placed = {person for chain in chains for person in chain}
+    loops = []
+    for start in people:
+        if start not in placed:
+            loop = loop_from(start, forced)
+            placed.update(loop)
+            loops.append(loop)
+    return loops
+
+
+def loop_from(start, forced):
+    loop = [start]
+    while forced[loop[-1]] != start:
         loop.append(forced[loop[-1]])
     return loop
+
+
+def random_circle(chains, avoided):
+    """One circle with everyone outside the closed loops, in a random order that honours the avoided pairs."""
+    if sum(map(len, chains)) < 2:
+        raise ValueError(ALONE)
+    SystemRandom().shuffle(chains)
+    return [person for chain in chain_circle(chains, avoided) for person in chain]
 
 
 def chain_circle(chains, avoided):

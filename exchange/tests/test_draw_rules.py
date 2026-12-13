@@ -141,6 +141,19 @@ class DrawRuleTests(test_api.ApiCase):
         self.assertEqual(set(self.draft()), {self.ana.pk, self.luis.pk, self.carla.pk, self.pedro.pk})
         self.assertEqual(self.post("draw-publish").status_code, 200)
 
+    def test_two_people_who_must_give_to_each_other_play_apart_from_the_rest(self):
+        maria, lorena = self.worker("maria", gifts=1), self.worker("lorena", gifts=0)
+        self.staff()
+        self.rule("force", maria, lorena)
+        self.rule("force", lorena, maria)
+        self.assertEqual(self.post("draw-preview", {"everyone": True}).status_code, 200)
+        draft = self.draft()
+        self.assertEqual((draft[maria.pk], draft[lorena.pk]), (lorena.pk, maria.pk))
+        rest = {self.ana.pk, self.luis.pk, self.carla.pk, self.pedro.pk}
+        self.assertEqual({draft[giver] for giver in rest}, rest)
+        self.assertEqual(self.post("draw-publish").status_code, 200)
+        self.assertIn((maria.pk, lorena.pk), self.pairs())
+
     def test_impossible_rules_are_explained_instead_of_broken(self):
         self.staff()
         self.rule("avoid", self.ana, self.luis)
