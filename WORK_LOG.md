@@ -136,3 +136,10 @@
 - Interfaz: la ayuda de «Debe regalarle a» dice que dos personas que deben regalarse entre ellas juegan aparte. README actualizado.
 - Calidad: 70 pruebas backend, 30 de interfaz y 2 recorridos Chrome aprobados. Cobertura backend 99 %. CRAP máximo 8.0 en backend. Sin duplicados. Mutator en dominio 43/43 en dos corridas.
 - Publicado en angel.ikoodev.com: copia previa en `~/backups/ikoo-2026-12-13-0128-antes-circulos-aparte.sqlite3` (integridad ok, 600), pull, build, sin migraciones, reinicio. Comprobado desde fuera: inicio 200, http→https 301, la interfaz servida trae la nueva ayuda. Ensayo en el servidor sin guardar ni mostrar parejas, con los 8 que faltan y las reglas reales: 200 sorteos con las dos forzadas juntas y los otros 6 en un solo círculo sin parejas mutuas. Borrador 0 y 15 parejas publicadas, sin cambios. El sorteo lo hará el organizador.
+
+## 2026-12-12 · Eliminación de una inscripción a pedido del responsable
+
+- Copia previa en `~/backups/ikoo-2026-12-13-0137-antes-eliminar-inscripcion.sqlite3` (integridad ok, 600).
+- La persona no tenía pareja publicada, regalos, votos ni reglas, pero había propuesto 2 categorías aprobadas con 4 votos ajenos. Para no perder esos votos, las categorías pasaron a la cuenta del organizador y luego se usó `reject_participant` de la app, en una sola transacción con comprobaciones previas.
+- El borrador bajó de 8 a 6 parejas: la persona estaba aprobada cuando se previsualizó y luego se le retiró la aprobación. Sus filas del borrador se borraron en cascada. Publicar ese borrador ya era imposible (el grupo listo cambió) y sigue siéndolo; hay que volver a previsualizar.
+- Hueco detectado: retirar la aprobación no descarta el borrador, a diferencia de cambiar una regla. Publicar lo protege, pero el borrador queda incoherente a la vista. Pendiente de decidir.
