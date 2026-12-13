@@ -58,6 +58,8 @@
 - Asignación: relación secreta entre quien regala y quien recibe.
 - Categoría: premio propuesto por un participante y aprobado por el organizador.
 - Nominación: elección definitiva de un compañero por participante y categoría. Cada nominación es un voto.
+- Sortear a los que faltan: ronda con todos los aprobados que aún no tienen amigo secreto, tengan o no sus tres regalos. La elige el organizador; el borrador la recuerda.
+- Casilla fija: casilla con regalo de alguien que ya está en el sorteo. No cambia porque su amigo secreto la está usando; las vacías se pueden llenar.
 - Ronda de sorteo: círculo nuevo entre los aprobados con tres regalos que aún no tienen amigo secreto.
 - En espera: aprobado sin amigo secreto, porque le faltan regalos o porque es la única persona lista.
 - Regla de sorteo: «no deben tocarse» (mutua) o «debe regalarle a» (dirigida), aplicable a personas aún no sorteadas.
@@ -113,3 +115,14 @@
 - Backend: DrawRule y DraftPair, separado de Assignment para que lo publicado siga siendo siempre definitivo. Previsualizar y publicar sustituyen a /api/draw. Las reglas se validan al crearlas y cualquier cambio de regla descarta el borrador. Un borrador queda desactualizado si cambia quién está listo. Los ayudantes de prueba se movieron a una base ApiCase porque heredar ApiTests duplicaba sus pruebas.
 - Interfaz: tarjeta «Preparar el sorteo» con formularios de reglas, lista en palabras, borrador con parejas ocultas por defecto, volver a sortear y publicar con confirmación. Recorrido Chrome: regla forzada, previsualización, el trabajador sigue en espera y se publica.
 - Calidad: 62 pruebas backend, 26 de interfaz y recorrido Chrome aprobados. CRAP máximo 8.3 (se dividió forced_chains, que estaba en 9.0). Sin duplicados. Mutator: dominio, servicios y presentación al 100 % tras reproducir a mano los supervivientes. Dos eran desfases del contador de búsqueda (cubiertos con una prueba de límite exacto) y tres eran guardas muertas en resultados de votación desde que todo nominado tiene al menos un voto (eliminadas).
+
+## 2026-12-12 · Sortear a los que faltan
+
+- Análisis de solo lectura en el VPS (solo conteos, sin DNI ni nombres): 23 aprobados, 15 ya sorteados en dos círculos (11 y 4) y 8 sin pareja, de los cuales 6 no tienen ningún regalo, 1 tiene uno y 1 tiene dos. Nadie cumplía «tres regalos», así que el sorteo estaba bloqueado. La regla «debe regalarle a» une a dos de esos 8; la de «no deben tocarse» ya no influye porque una de sus personas está sorteada.
+- Decisiones del responsable: entran también quienes tienen 0 regalos; las parejas ya publicadas no se tocan; después del sorteo se pueden llenar las casillas vacías pero no editar las llenas; las inscripciones siguen abiertas por si acaso.
+- Backend (pruebas rojas primero): `draw-preview` acepta `everyone`. `ready_ids` es el único lugar que decide quién entra. El borrador guarda la elección en `Event.draft_everyone` (migración 0010) para que publicar compare con el mismo grupo; sin eso, un borrador con los que faltan siempre parecería desactualizado. El motor de reglas no cambió.
+- Lista tras el sorteo (pruebas rojas primero): `fixed_slots` deja intactas las casillas llenas de quien ya está en el sorteo; lo que llegue para ellas se ignora y nunca se borran. Las vacías se llenan, con imagen incluida. Una lista completa sigue cerrada.
+- Interfaz (pruebas rojas primero): botón «Sortear también a los que faltan» con el número de aprobados sin sus tres regalos; el borrador avisa que los incluye y «Volver a sortear» conserva la elección. En «Mis regalos» cada casilla es un fieldset que se desactiva entero cuando está fija. «Tu amigo secreto» avisa si la lista está vacía o incompleta. La vista previa normal ahora envía `{everyone: false}`; se actualizaron las dos pruebas que fijaban `{}`.
+- Un commit salió diciendo «Prettier limpio» cuando Admin.jsx tenía un aviso; se formateó y se corrigió ese commit antes de publicarlo.
+- Calidad: 66 pruebas backend, 30 de interfaz y 2 recorridos Chrome (uno nuevo para este flujo, sin desborde a 390 px ni errores de JavaScript). Cobertura backend 99 % y frontend 94 %. CRAP máximo 8.0 en backend y 8.3 en frontend (`App`, igual que antes; `Draft` sube a 8.0). Sin duplicados ≥ 0.8. Mutator: dominio 100 %; en servicios sobrevivían los valores por defecto de `ready_ids` y `preview_draw`, código muerto porque todos los llamados pasan el valor. Se quitaron y servicios quedó en 53/53.
+- Pendiente de publicar en el VPS: requiere `migrate` por la migración 0010.
