@@ -125,9 +125,13 @@ function DraftPairs({ draft }) {
   );
 }
 
-function Draft({ draft, ready, act, ask, busy }) {
-  const preview = () =>
-    act("draw-preview", {}, "Borrador listo. Revísalo antes de publicar.");
+function Draft({ draft, everyone, ready, missing, act, ask, busy }) {
+  const preview = (all) =>
+    act(
+      "draw-preview",
+      { everyone: all },
+      "Borrador listo. Revísalo antes de publicar.",
+    );
   function publish() {
     ask({
       title: "¿Publicar el sorteo?",
@@ -149,9 +153,27 @@ function Draft({ draft, ready, act, ask, busy }) {
             cambiar las parejas anteriores.
           </p>
         )}
-        <Button disabled={busy || ready < 2} onClick={preview}>
-          <Shuffle size={17} /> Previsualizar sorteo
-        </Button>
+        {missing > 0 && (
+          <p className="small-note">
+            {`Aprobados sin sus tres regalos: ${missing}. `}
+            Puedes sortearlos ahora junto con los listos; después podrán llenar
+            sus casillas vacías, pero no cambiar las que ya tienen.
+          </p>
+        )}
+        <div className="button-row">
+          <Button disabled={busy || ready < 2} onClick={() => preview(false)}>
+            <Shuffle size={17} /> Previsualizar sorteo
+          </Button>
+          {missing > 0 && (
+            <Button
+              secondary
+              disabled={busy || ready + missing < 2}
+              onClick={() => preview(true)}
+            >
+              <Shuffle size={17} /> Sortear también a los que faltan
+            </Button>
+          )}
+        </div>
       </div>
     );
   return (
@@ -159,10 +181,11 @@ function Draft({ draft, ready, act, ask, busy }) {
       <p>
         <strong>{`Borrador con ${draft.length} personas.`}</strong> Nadie más lo
         ve hasta que lo publiques.
+        {everyone && " Incluye a quienes aún no completan sus regalos."}
       </p>
       <DraftPairs draft={draft} />
       <div className="button-row">
-        <Button secondary disabled={busy} onClick={preview}>
+        <Button secondary disabled={busy} onClick={() => preview(everyone)}>
           <Shuffle size={17} /> Volver a sortear
         </Button>
         <Button disabled={busy} onClick={publish}>
@@ -175,7 +198,7 @@ function Draft({ draft, ready, act, ask, busy }) {
 
 export default function DrawPlanner({ state, act, ask, busy }) {
   const people = state.roster.filter((person) => !person.drawn);
-  const { ready } = drawSummary(state.roster);
+  const { ready, missing } = drawSummary(state.roster);
   return (
     <section className="card draw-planner">
       <div className="section-heading">
@@ -203,7 +226,9 @@ export default function DrawPlanner({ state, act, ask, busy }) {
       <RuleList rules={state.draw_rules} act={act} busy={busy} />
       <Draft
         draft={state.draft}
+        everyone={state.draft_everyone}
         ready={ready}
+        missing={missing}
         act={act}
         ask={ask}
         busy={busy}

@@ -103,7 +103,8 @@ function RegistrationControls({ state, act, ask, busy }) {
       <h2>El intercambio</h2>
       <p>
         Entran al sorteo quienes estén aprobados y tengan sus tres regalos.
-        Puedes sortear varias rondas para sumar a quienes lleguen después.
+        Puedes sortear varias rondas para sumar a quienes lleguen después y, si
+        a alguien le faltan regalos, sortearlo igual desde «Preparar el sorteo».
       </p>
       <Badge muted={!open}>
         {open ? "Inscripciones abiertas" : "Inscripciones cerradas"}

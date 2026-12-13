@@ -42,6 +42,7 @@ beforeEach(() => {
     ],
     draw_rules: [],
     draft: [],
+    draft_everyone: false,
     categories: [
       {
         id: 1,
@@ -199,7 +200,11 @@ it("organizer prepares rounds from the panel without closing registrations", asy
     screen.getByRole("heading", { name: "Preparar el sorteo" }),
   ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Previsualizar sorteo" }));
-  expect(act).toHaveBeenCalledWith("draw-preview", {}, expect.any(String));
+  expect(act).toHaveBeenCalledWith(
+    "draw-preview",
+    { everyone: false },
+    expect.any(String),
+  );
   state.event.registration = "closed";
   state.roster[1].drawn = true;
   state.roster[2].drawn = true;

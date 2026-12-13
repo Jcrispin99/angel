@@ -18,6 +18,7 @@ beforeEach(() => {
     ],
     draw_rules: [],
     draft: [],
+    draft_everyone: false,
   };
   act = vi.fn().mockResolvedValue(true);
   ask = vi.fn();
@@ -93,19 +94,31 @@ it("lists the rules in words and removes one", () => {
 it("previews privately, shows pairs only on request and publishes after confirming", async () => {
   const { rerender } = render(view());
   expect(screen.getByText("2 listos")).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "Sortear también a los que faltan" }),
+  ).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Previsualizar sorteo" }));
-  expect(act).toHaveBeenCalledWith("draw-preview", {}, expect.any(String));
+  expect(act).toHaveBeenCalledWith(
+    "draw-preview",
+    { everyone: false },
+    expect.any(String),
+  );
   state.draft = [
     { giver: { id: 1, name: "Ana" }, receiver: { id: 2, name: "Luis" } },
     { giver: { id: 2, name: "Luis" }, receiver: { id: 1, name: "Ana" } },
   ];
   rerender(view());
   expect(screen.getByText(/Borrador con 2 personas/)).toBeVisible();
+  expect(screen.queryByText(/aún no completan/)).not.toBeInTheDocument();
   expect(screen.queryByText("Ana → Luis")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Ver parejas" }));
   expect(screen.getByText("Ana → Luis")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Volver a sortear" }));
-  expect(act).toHaveBeenLastCalledWith("draw-preview", {}, expect.any(String));
+  expect(act).toHaveBeenLastCalledWith(
+    "draw-preview",
+    { everyone: false },
+    expect.any(String),
+  );
   fireEvent.click(screen.getByRole("button", { name: "Publicar sorteo" }));
   const dialog = ask.mock.calls.at(-1)[0];
   expect(dialog.message).toContain("2 asignaciones");
@@ -120,4 +133,45 @@ it("waits for a second ready person before previewing", () => {
     screen.getByRole("button", { name: "Previsualizar sorteo" }),
   ).toBeDisabled();
   expect(screen.getByText(/espera a otra persona/)).toBeVisible();
+});
+
+it("offers to draw those still missing gifts together with the ready ones", () => {
+  state.roster[1].gift_count = 0;
+  const { rerender } = render(view());
+  expect(
+    screen.getByRole("button", { name: "Previsualizar sorteo" }),
+  ).toBeDisabled();
+  expect(screen.getByText(/Aprobados sin sus tres regalos: 1\./)).toBeVisible();
+  fireEvent.click(
+    screen.getByRole("button", { name: "Sortear también a los que faltan" }),
+  );
+  expect(act).toHaveBeenCalledWith(
+    "draw-preview",
+    { everyone: true },
+    expect.any(String),
+  );
+  state.draft = [
+    { giver: { id: 1, name: "Ana" }, receiver: { id: 2, name: "Luis" } },
+    { giver: { id: 2, name: "Luis" }, receiver: { id: 1, name: "Ana" } },
+  ];
+  state.draft_everyone = true;
+  rerender(view());
+  expect(
+    screen.getByText(/Incluye a quienes aún no completan sus regalos/),
+  ).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "Volver a sortear" }));
+  expect(act).toHaveBeenLastCalledWith(
+    "draw-preview",
+    { everyone: true },
+    expect.any(String),
+  );
+});
+
+it("needs two people to draw those still missing gifts", () => {
+  state.roster[0].drawn = true;
+  state.roster[1].gift_count = 0;
+  render(view());
+  expect(
+    screen.getByRole("button", { name: "Sortear también a los que faltan" }),
+  ).toBeDisabled();
 });
