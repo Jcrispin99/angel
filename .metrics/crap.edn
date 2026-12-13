@@ -4,22 +4,23 @@
   {:name "round_rules", :namespace "exchange.services", :complexity 7, :coverage 100.0, :crap 7.0}
   {:name "handle_request", :namespace "exchange.http", :complexity 5, :coverage 81.8182, :crap 5.1503}
   {:name "check_forced", :namespace "exchange.domain", :complexity 5, :coverage 100.0, :crap 5.0}
-  {:name "forced_chains", :namespace "exchange.domain", :complexity 5, :coverage 100.0, :crap 5.0}
+  {:name "make_assignments", :namespace "exchange.domain", :complexity 5, :coverage 100.0, :crap 5.0}
   {:name "access_error", :namespace "exchange.http", :complexity 5, :coverage 100.0, :crap 5.0}
   {:name "parse_body", :namespace "exchange.http", :complexity 5, :coverage 100.0, :crap 5.0}
-  {:name "make_assignments", :namespace "exchange.domain", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "open_chains", :namespace "exchange.domain", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "endpoint", :namespace "exchange.http", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "filled_slots", :namespace "exchange.services", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "reject_participant", :namespace "exchange.services", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "save_gifts", :namespace "exchange.services", :complexity 4, :coverage 100.0, :crap 4.0}
   {:name "store_gift", :namespace "exchange.services", :complexity 4, :coverage 100.0, :crap 4.0}
+  {:name "closed_loops", :namespace "exchange.domain", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "validated", :namespace "exchange.forms", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "clean_url", :namespace "exchange.forms.GiftForm", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "add_draw_rule", :namespace "exchange.services", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "preview_draw", :namespace "exchange.services", :complexity 3, :coverage 100.0, :crap 3.0}
   {:name "login", :namespace "exchange.views", :complexity 3, :coverage 100.0, :crap 3.0}
-  {:name "whole_loop", :namespace "exchange.domain", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "loop_from", :namespace "exchange.domain", :complexity 2, :coverage 100.0, :crap 2.0}
+  {:name "random_circle", :namespace "exchange.domain", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "clean_title", :namespace "exchange.forms.CategoryForm", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "name", :namespace "exchange.models.Participant", :complexity 2, :coverage 100.0, :crap 2.0}
   {:name "save", :namespace "exchange.models.User", :complexity 2, :coverage 100.0, :crap 2.0}

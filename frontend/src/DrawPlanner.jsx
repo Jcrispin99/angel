@@ -25,7 +25,7 @@ const RULE_FORMS = [
     title: "Debe regalarle a",
     first: "Quién regala",
     second: "A quién le regala",
-    hint: "Se cumple en la ronda en que ambas personas estén listas.",
+    hint: "Se cumple en la ronda en que ambas personas estén listas. Si dos personas deben regalarse entre ellas, juegan aparte del resto.",
   },
 ];
 
