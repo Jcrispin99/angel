@@ -105,6 +105,42 @@ class DrawRuleTests(test_api.ApiCase):
         self.assertEqual(response.status_code, 400)
         self.assertIn("Maria aún no puede entrar al sorteo", response.json()["error"])
 
+    def test_the_organizer_can_also_draw_those_still_missing_their_gifts(self):
+        self.staff()
+        self.draw()
+        first_round = self.pairs()
+        maria = self.worker("maria", gifts=0)
+        self.worker("rosa", approved=False)
+        response = self.post("draw-preview", {"everyone": True})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("al menos dos", response.json()["error"])
+        jose = self.worker("jose", gifts=1)
+        self.assertEqual(self.post("draw-preview").status_code, 400)
+        self.assertEqual(self.post("draw-preview", {"everyone": True}).status_code, 200)
+        self.assertTrue(self.state()["draft_everyone"])
+        self.assertEqual(self.draft(), {jose.pk: maria.pk, maria.pk: jose.pk})
+        self.assertEqual(self.post("draw-publish").status_code, 200)
+        self.assertEqual(self.pairs(), first_round | {(jose.pk, maria.pk), (maria.pk, jose.pk)})
+
+    def test_drawing_everyone_follows_the_rules_and_its_draft_goes_stale_like_any_other(self):
+        maria, jose = self.worker("maria", gifts=0), self.worker("jose", gifts=2)
+        self.staff()
+        self.rule("force", jose, maria)
+        everyone = {self.ana.pk, self.luis.pk, self.carla.pk, self.pedro.pk, maria.pk, jose.pk}
+        for _ in range(5):
+            self.assertEqual(self.post("draw-preview", {"everyone": True}).status_code, 200)
+            self.assertEqual(set(self.draft()), everyone)
+            self.assertEqual(self.draft()[jose.pk], maria.pk)
+        self.worker("rosa", gifts=0)
+        response = self.post("draw-publish")
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Vuelve a previsualizar", response.json()["error"])
+        self.rule("avoid", self.ana, self.luis)
+        self.assertEqual(self.post("draw-preview").status_code, 200)
+        self.assertFalse(self.state()["draft_everyone"])
+        self.assertEqual(set(self.draft()), {self.ana.pk, self.luis.pk, self.carla.pk, self.pedro.pk})
+        self.assertEqual(self.post("draw-publish").status_code, 200)
+
     def test_impossible_rules_are_explained_instead_of_broken(self):
         self.staff()
         self.rule("avoid", self.ana, self.luis)

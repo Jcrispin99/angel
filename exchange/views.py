@@ -69,7 +69,7 @@ def gifts(request, data):
 
 @endpoint(staff=True)
 def draw_preview(request, data):
-    services.preview_draw()
+    services.preview_draw(forms.validated(forms.DrawPreviewForm, data)["everyone"])
     return ok()
 
 

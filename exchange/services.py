@@ -81,10 +81,10 @@ def save_gifts(user, data, files):
         store_gift(participant, slot, values, images.get(slot))
 
 
-def ready_ids():
-    """Approved people with three gifts who are not in a published round yet."""
+def ready_ids(everyone=False):
+    """Approved people not in a published round yet: those with three gifts or, with everyone, all of them."""
     ready = Participant.objects.filter(approved=True, assignment__isnull=True).annotate(gift_count=Count("gifts"))
-    return set(ready.filter(gift_count=3).values_list("id", flat=True))
+    return set((ready if everyone else ready.filter(gift_count=3)).values_list("id", flat=True))
 
 
 def round_rules(ready):
@@ -104,13 +104,14 @@ def round_rules(ready):
 
 
 @transaction.atomic
-def preview_draw():
+def preview_draw(everyone=False):
     """Draft the next round following the rules. Nobody but the organizer sees it until it is published.
 
-    Earlier pairs never change, so a single newcomer waits until someone else is ready."""
-    ready = ready_ids()
-    require(len(ready) >= 2, "Para sortear se necesitan al menos dos personas aprobadas, con sus tres regalos y aún sin amigo secreto. "
-                             "Las parejas anteriores no se modifican.")
+    With everyone, those still missing gifts enter too. Earlier pairs never change, so a single newcomer
+    waits until someone else is ready."""
+    ready = ready_ids(everyone)
+    require(len(ready) >= 2, f"Para sortear se necesitan al menos dos personas aprobadas{'' if everyone else ', con sus tres regalos'} "
+                             "y aún sin amigo secreto. Las parejas anteriores no se modifican.")
     avoid, force = round_rules(ready)
     try:
         pairs = make_assignments(sorted(ready), avoid=avoid, force=force)
@@ -118,13 +119,14 @@ def preview_draw():
         raise ValidationError(str(error))
     DraftPair.objects.all().delete()
     DraftPair.objects.bulk_create([DraftPair(giver_id=giver, receiver_id=receiver) for giver, receiver in pairs.items()])
+    Event.objects.filter(pk=1).update(draft_everyone=everyone)
 
 
 @transaction.atomic
 def publish_draw():
     drafts = list(DraftPair.objects.values_list("giver_id", "receiver_id"))
     require(drafts, "Primero previsualiza el sorteo.")
-    require({giver for giver, _ in drafts} == ready_ids(),
+    require({giver for giver, _ in drafts} == ready_ids(Event.objects.get(pk=1).draft_everyone),
             "El borrador quedó desactualizado porque cambió quién está listo para sortear. Vuelve a previsualizar.")
     Assignment.objects.bulk_create([Assignment(giver_id=giver, receiver_id=receiver) for giver, receiver in drafts])
     DraftPair.objects.all().delete()

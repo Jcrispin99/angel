@@ -67,6 +67,10 @@ class DrawRuleForm(forms.Form):
     receiver_id = forms.IntegerField(min_value=1)
 
 
+class DrawPreviewForm(forms.Form):
+    everyone = forms.BooleanField(required=False)
+
+
 class ApprovalForm(RecordForm):
     approved = forms.BooleanField(required=False)
 

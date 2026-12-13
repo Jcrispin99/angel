@@ -67,7 +67,7 @@ def draw_plan_data():
     rules = [{"id": rule.pk, "kind": rule.kind, "giver": person(rule.giver), "receiver": person(rule.receiver)}
              for rule in DrawRule.objects.select_related(*people)]
     draft = [{"giver": person(pair.giver), "receiver": person(pair.receiver)} for pair in DraftPair.objects.select_related(*people)]
-    return {"draw_rules": rules, "draft": draft}
+    return {"draw_rules": rules, "draft": draft, "draft_everyone": Event.objects.get(pk=1).draft_everyone}
 
 
 def state_data(user):
