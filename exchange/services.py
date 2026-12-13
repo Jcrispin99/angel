@@ -68,13 +68,19 @@ def store_gift(participant, slot, values, image):
         gift.save(update_fields=["image"])
 
 
+def fixed_slots(participant):
+    """Once drawn, the slots already filled are fixed: the secret friend is using them. Empty ones can still be filled."""
+    return set(participant.gifts.values_list("slot", flat=True)) if in_draw(participant) else set()
+
+
 @transaction.atomic
 def save_gifts(user, data, files):
     participant = Participant.objects.get(user=user)
-    require(not in_draw(participant), "Tu lista quedó fija porque tu amigo secreto ya la está usando.")
-    gifts = filled_slots(data, files)
+    fixed = fixed_slots(participant)
+    require(len(fixed) < 3, "Tu lista quedó fija porque tu amigo secreto ya la está usando.")
+    gifts = {slot: values for slot, values in filled_slots(data, files).items() if slot not in fixed}
     images = {slot: for_slot(slot, normalized_image, files[f"image_{slot}"]) for slot in gifts if f"image_{slot}" in files}
-    cleared = participant.gifts.exclude(slot__in=gifts)
+    cleared = participant.gifts.exclude(slot__in=[*gifts, *fixed])
     discard_files([gift.image.name for gift in cleared])
     cleared.delete()
     for slot, values in gifts.items():

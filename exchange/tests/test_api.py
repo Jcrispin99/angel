@@ -197,6 +197,27 @@ class ApiTests(ApiCase):
         self.client.force_login(maria.user)
         self.assertEqual(self.post("gifts", {"gifts": GIFTS}).status_code, 200)
 
+    def test_people_drawn_with_empty_slots_fill_them_but_keep_the_filled_ones(self):
+        maria, jose = self.worker("maria", gifts=1), self.worker("jose", gifts=0)
+        self.staff()
+        self.post("draw-preview", {"everyone": True})
+        self.post("draw-publish")
+        blank = {"title": "", "description": "", "url": "", "price": ""}
+        self.client.force_login(maria.user)
+        self.assertEqual(self.post("gifts", {"gifts": [{"title": "Otra cosa"}, {"title": "Taza"}, blank]}).status_code, 200)
+        self.assertEqual(self.saved_gifts(), [(1, "Regalo 0"), (2, "Taza")])
+        self.assertEqual(self.post("gifts", {"gifts": [blank, blank, {"title": "Gorro"}]}).status_code, 200)
+        self.assertEqual(self.saved_gifts(), [(1, "Regalo 0"), (2, "Taza"), (3, "Gorro")])
+        response = self.post("gifts", {"gifts": [{"title": "Libro"}] * 3})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("quedó fija", response.json()["error"])
+        self.client.force_login(jose.user)
+        self.assertEqual(self.post("gifts", {"gifts": [blank, {"title": "Bufanda"}, blank]}).status_code, 200)
+        self.assertEqual(self.saved_gifts(), [(2, "Bufanda")])
+        self.client.force_login(Assignment.objects.get(receiver=maria).giver.user)
+        recipient = self.client.get("/api/state").json()["recipient"]
+        self.assertEqual([gift["title"] for gift in recipient["gifts"]], ["Regalo 0", "Taza", "Gorro"])
+
     def test_drawn_people_keep_approval_and_late_people_can_still_be_approved(self):
         self.staff()
         self.draw()

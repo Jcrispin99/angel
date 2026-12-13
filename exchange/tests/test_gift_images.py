@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
-from exchange.models import Participant, User
+from exchange.models import Assignment, Participant, User
 from exchange.tests.test_images import image_file
 
 MEDIA = tempfile.mkdtemp(prefix="ikoo-media-")
@@ -88,6 +88,19 @@ class GiftImageTests(TestCase):
         self.client.force_login(luis.user)
         recipient = self.client.get("/api/state").json()["recipient"]["gifts"]
         self.assertEqual([gift["image"] is not None for gift in recipient], [False, False, True])
+
+    def test_once_drawn_a_filled_slot_keeps_its_image_and_an_empty_one_takes_a_new_image(self):
+        self.save([GIFT, BLANK, BLANK], image_1=image_file())
+        first = self.gifts()[0]["image"]
+        luis = self.person("luis", approved=True)
+        Assignment.objects.create(giver=self.ana, receiver=luis)
+        Assignment.objects.create(giver=luis, receiver=self.ana)
+        self.assertEqual(self.save([{**GIFT, "remove_image": True}, GIFT, BLANK], image_1=image_file("PNG", name="otra.png"),
+                                   image_2=image_file()).status_code, 200)
+        images = [gift["image"] for gift in self.gifts()]
+        self.assertEqual(images[0], first)
+        self.assertRegex(images[1], r"^/media/gifts/[0-9a-f]{32}\.webp$")
+        self.assertEqual(len(self.stored()), 2)
 
     def test_clearing_a_slot_or_rejecting_the_person_deletes_the_files(self):
         self.save([GIFT, GIFT, BLANK], image_1=image_file(), image_2=image_file())
