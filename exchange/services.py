@@ -87,7 +87,7 @@ def save_gifts(user, data, files):
         store_gift(participant, slot, values, images.get(slot))
 
 
-def ready_ids(everyone=False):
+def ready_ids(everyone):
     """Approved people not in a published round yet: those with three gifts or, with everyone, all of them."""
     ready = Participant.objects.filter(approved=True, assignment__isnull=True).annotate(gift_count=Count("gifts"))
     return set((ready if everyone else ready.filter(gift_count=3)).values_list("id", flat=True))
@@ -110,7 +110,7 @@ def round_rules(ready):
 
 
 @transaction.atomic
-def preview_draw(everyone=False):
+def preview_draw(everyone):
     """Draft the next round following the rules. Nobody but the organizer sees it until it is published.
 
     With everyone, those still missing gifts enter too. Earlier pairs never change, so a single newcomer
