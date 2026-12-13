@@ -10,7 +10,7 @@ const GIFT_PHOTO = {
   ),
 };
 
-async function register(page, username, name) {
+async function signUp(page, username, name) {
   await page.goto("/");
   await page.getByRole("button", { name: "Crear mi cuenta" }).click();
   await page.getByLabel("DNI", { exact: true }).fill(username);
@@ -24,6 +24,10 @@ async function register(page, username, name) {
     }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Mis regalos", exact: true }).click();
+}
+
+async function register(page, username, name) {
+  await signUp(page, username, name);
   for (let n = 1; n <= 3; n++) {
     await page
       .getByLabel(`Regalo ${n}`, { exact: true })
@@ -202,6 +206,86 @@ test("workers register, receive private assignments and nominate once as their v
   await expect(
     ana.getByRole("button", { name: "Crear mi cuenta" }),
   ).toHaveCount(0);
+  expect(consoleErrors).toEqual([]);
+  await Promise.all(contexts.map((context) => context.close()));
+});
+
+test("the organizer also draws those still missing gifts and they fill their empty slots", async ({
+  browser,
+}) => {
+  const contexts = await Promise.all([
+    browser.newContext(),
+    browser.newContext(),
+    browser.newContext(),
+  ]);
+  const [rosa, jose, admin] = await Promise.all(
+    contexts.map((context) => context.newPage()),
+  );
+  const consoleErrors = [];
+  for (const page of [rosa, jose, admin])
+    page.on("pageerror", (error) => consoleErrors.push(error.message));
+  await signUp(rosa, "92000001", "Rosa Díaz");
+  await signUp(jose, "92000002", "José Ríos");
+  await jose.getByLabel("Regalo 1", { exact: true }).fill("Bufanda");
+  await jose.getByRole("button", { name: "Guardar mis regalos" }).click();
+  await expect(jose.getByRole("status")).toContainText("quedaron guardados");
+  await login(admin, "organizador", "Organiza!Prueba2026");
+  await admin.getByRole("button", { name: "Organizar evento" }).click();
+  for (const name of ["Rosa Díaz", "José Ríos"])
+    await admin
+      .getByRole("row")
+      .filter({ hasText: name })
+      .getByRole("button", { name: "Aprobar", exact: true })
+      .click();
+  await expect(
+    admin.getByText(/Aprobados sin sus tres regalos: 2\./),
+  ).toBeVisible();
+  await expect(
+    admin.getByRole("button", { name: "Previsualizar sorteo" }),
+  ).toBeDisabled();
+  await admin
+    .getByRole("button", { name: "Sortear también a los que faltan" })
+    .click();
+  await expect(
+    admin.getByText(/Incluye a quienes aún no completan sus regalos/),
+  ).toBeVisible();
+  await admin
+    .locator(".draw-planner")
+    .screenshot({ path: "../artifacts/draw-missing.png" });
+  await confirm(admin, "Publicar sorteo");
+  await expect(admin.getByRole("status")).toContainText("Sorteo publicado");
+  await rosa.getByRole("button", { name: "Actualizar" }).click();
+  await rosa
+    .getByRole("button", { name: "Mi amigo secreto", exact: true })
+    .click();
+  await expect(
+    rosa.getByRole("heading", { name: "José Ríos", exact: true }),
+  ).toBeVisible();
+  await expect(rosa.getByText(/Aún puede sumar opciones/)).toBeVisible();
+  await jose.getByRole("button", { name: "Actualizar" }).click();
+  await jose.getByRole("button", { name: "Mis regalos", exact: true }).click();
+  await expect(jose.getByLabel("Regalo 1", { exact: true })).toBeDisabled();
+  await expect(jose.getByText(/Ya estás en el sorteo/)).toBeVisible();
+  await jose.getByLabel("Regalo 2", { exact: true }).fill("Taza");
+  await jose.getByRole("button", { name: "Guardar mis regalos" }).click();
+  await expect(jose.getByRole("status")).toContainText("quedaron guardados");
+  await expect(jose.getByLabel("Regalo 2", { exact: true })).toBeDisabled();
+  await jose.screenshot({
+    path: "../artifacts/gifts-after-draw.png",
+    fullPage: true,
+  });
+  await jose.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await jose.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
+  await jose
+    .getByRole("button", { name: "Mi amigo secreto", exact: true })
+    .click();
+  await expect(jose.getByText(/Aún no eligió sus regalos/)).toBeVisible();
+  await rosa.getByRole("button", { name: "Actualizar" }).click();
+  await expect(rosa.getByText("Taza", { exact: true })).toBeVisible();
   expect(consoleErrors).toEqual([]);
   await Promise.all(contexts.map((context) => context.close()));
 });
